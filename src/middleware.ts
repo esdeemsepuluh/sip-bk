@@ -24,4 +24,5 @@ export async function middleware(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
+// Logo, ikon, dan manifest harus bisa dimuat tanpa login (halaman masuk memakainya).
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|manifest.webmanifest).*)"] };

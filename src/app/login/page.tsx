@@ -6,17 +6,19 @@ export default async function Masuk({ searchParams }: { searchParams: Promise<{ 
   return (
     <main className="masuk">
       <section className="masuk-sisi">
-        <div>
-          <div className="bendera" aria-hidden="true"><i /><i /><i /><i /></div>
-          <h1>SIP-BK</h1>
-          <p>Sistem Informasi &amp; Pelayanan Bimbingan Konseling SMK Negeri 10 Semarang.</p>
+        <div className="masuk-merek">
+          <img src="/brand/logo-sekolah.png" alt="Logo SMK Negeri 10 Semarang" width={84} height={80} />
+          <div>
+            <h1>SIP-BK</h1>
+            <p>Sistem Informasi &amp; Pelayanan Bimbingan Konseling<br />SMK Negeri 10 Semarang</p>
+          </div>
         </div>
         <small>Isi percakapan hanya dapat dibaca oleh guru BK yang bertugas.</small>
       </section>
       <section className="masuk-isi">
         <div className="kartu-masuk">
           <h2>Masuk</h2>
-          <div className="tab">
+          <div className="tab" role="tablist" aria-label="Masuk sebagai">
             <a href="/login?sebagai=guru" aria-current={!siswa ? "page" : undefined}>Guru</a>
             <a href="/login?sebagai=siswa" aria-current={siswa ? "page" : undefined}>Siswa</a>
           </div>

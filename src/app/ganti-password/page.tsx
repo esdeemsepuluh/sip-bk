@@ -5,6 +5,7 @@ export default async function GantiPassword({ searchParams }: { searchParams: Pr
   return (
     <main className="tengah">
       <div className="kotak">
+        <img className="logo-kotak" src="/brand/logo-sekolah.png" alt="Logo SMK Negeri 10 Semarang" width={56} height={53} />
         <h2>Buat kata sandi baru</h2>
         <p>Kata sandi awal hanya untuk masuk pertama kali. Buat kata sandi yang hanya kamu yang tahu agar konsultasimu tetap pribadi.</p>
         {e && <div className="galat" role="alert">{e}</div>}

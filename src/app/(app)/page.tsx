@@ -1,9 +1,24 @@
 import Link from "next/link";
 import { ambilSesi, modeAktif, NAMA_MODE } from "@/lib/peran";
+import { BerandaSiswa } from "./BerandaSiswa";
+import { Ikon } from "./Ikon";
 
 export default async function Beranda() {
   const sesi = (await ambilSesi())!;
   const { mode, menu } = await modeAktif(sesi.peran);
+  if (mode === "siswa") {
+    return (<>
+      <BerandaSiswa nama={sesi.nama} />
+      <h2 style={{ marginTop: "2rem" }}>Menu</h2>
+      <ul className="daftar-modul">
+        {menu.map((m) => (
+          <li key={m.href}>
+            <Link href={m.href} className="modul"><span className="modul-ikon"><Ikon href={m.href} /></span>{m.label}</Link>
+          </li>
+        ))}
+      </ul>
+    </>);
+  }
   return (
     <>
       <h1>Selamat datang, {sesi.nama}</h1>
@@ -11,8 +26,13 @@ export default async function Beranda() {
       <ul className="daftar-modul">
         {menu.map((m) => (
           <li key={m.href}>
-            <Link href={m.href}>{m.label}</Link>
-            <p>{m.tahap <= 1 ? "Tersedia" : `Dikerjakan pada tahap ${m.tahap}`}</p>
+            <Link href={m.href} className="modul">
+              <span className="modul-ikon"><Ikon href={m.href} /></span>
+              <span className="modul-teks">
+                {m.label}
+                <small>{m.tahap <= 1 ? "Tersedia" : `Dikerjakan pada tahap ${m.tahap}`}</small>
+              </span>
+            </Link>
           </li>
         ))}
       </ul>
