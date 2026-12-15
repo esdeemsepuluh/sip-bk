@@ -2,10 +2,15 @@
 import { redirect } from "next/navigation";
 import { bkAdmin, masterClient } from "@/lib/supabase/admin";
 import { bkServer } from "@/lib/supabase/server";
+import { bukaSesiBK } from "@/lib/sesi-bk";
+import { bersihNisn, emailSiswa, periksaSandi, buatAkunPusat, setSandiPusat } from "@/lib/akun-pusat";
 
 const SEKOLAH = Number(process.env.SCHOOL_ID ?? 1);
-const gagal = (pesan: string, sebagai = "guru"): never =>
-  redirect(`/login?sebagai=${sebagai}&e=${encodeURIComponent(pesan)}`);
+// Kegagalan masuk siswa kembali ke halaman asal: /masuk-siswa bila dari sana, selain itu /login.
+const gagal = (pesan: string, sebagai = "guru", dari = ""): never =>
+  redirect(dari === "khusus"
+    ? `/masuk-siswa?e=${encodeURIComponent(pesan)}`
+    : `/login?sebagai=${sebagai}&e=${encodeURIComponent(pesan)}`);
 
 async function cariUserLewatAuth(admin: any, email: string): Promise<string | undefined> {
   for (let page = 1; page <= 10; page++) {
@@ -53,28 +58,56 @@ export async function loginGuru(fd: FormData) {
   );
   if (e4) gagal("Akun BK belum tercatat (" + e4.message + "). Periksa schema bk di Exposed schemas, hak akses, dan SCHOOL_ID.");
 
-  const { data: link } = await admin.auth.admin.generateLink({ type: "magiclink", email });
-  const token = link?.properties?.hashed_token;
-  if (!token) gagal("Sesi belum bisa dibuat. Coba lagi.");
-  const sb = await bkServer();
-  const { error: e3 } = await sb.auth.verifyOtp({ type: "magiclink", token_hash: token! });
-  if (e3) gagal("Sesi belum bisa dibuat. Coba lagi.");
+  if (!(await bukaSesiBK(email))) gagal("Sesi belum bisa dibuat. Coba lagi.");
   redirect("/");
 }
 
-// Siswa: NISN + kata sandi (awal = tanggal lahir DDMMYYYY, wajib diganti).
+// Siswa: NISN + kata sandi DIPERIKSA ke Data Induk (satu akun untuk SIP-BK, SIMGUWA, SIMEKS).
+// Sandi awal acak, wajib diganti saat masuk pertama.
 export async function loginSiswa(fd: FormData) {
-  const nisn = String(fd.get("nisn") ?? "").replace(/\D/g, "");
+  const dari = String(fd.get("dari") ?? "");
+  const nisn = bersihNisn(fd.get("nisn"));
   const sandi = String(fd.get("sandi") ?? "");
-  if (!nisn || !sandi) gagal("Isi NISN dan kata sandi.", "siswa");
+  if (!nisn || !sandi) gagal("Isi NISN dan kata sandi.", "siswa", dari);
+  const email = emailSiswa(nisn);
+  const admin = bkAdmin();
+  const { data: m } = await admin.from("murid").select("id,user_id,status").eq("school_id", SEKOLAH).eq("nisn", nisn).maybeSingle();
 
-  const sb = await bkServer();
-  const { data, error } = await sb.auth.signInWithPassword({
-    email: `${nisn}@${process.env.SISWA_EMAIL_DOMAIN ?? "siswa.bk.example"}`, password: sandi,
-  });
-  if (error || !data.user) gagal("NISN atau kata sandi salah.", "siswa");
-  if (data.user!.app_metadata?.wajib_ganti_password) redirect("/ganti-password");
-  redirect("/");
+  const akun = await periksaSandi(nisn, sandi);
+  if (akun) {
+    if (!m?.user_id || m.status !== "aktif") gagal("Akun belum aktif di SIP-BK. Hubungi admin BK.", "siswa", dari);
+    // Tautkan akun BK ke Data Induk dan salin penanda wajib ganti sandi
+    await admin.auth.admin.updateUserById(m!.user_id, { app_metadata: { master_user_id: akun.id, wajib_ganti_password: akun.wajibGanti } });
+    if (!(await bukaSesiBK(email))) gagal("Sesi belum bisa dibuat. Coba lagi.", "siswa", dari);
+    redirect(akun.wajibGanti ? "/ganti-password" : "/");
+  }
+
+  // Akun lama (dibuat sebelum v0.19): sandinya masih di BK. Dipindahkan ke Data Induk saat masuk pertama kali.
+  if (m?.user_id && m.status === "aktif") {
+    const { data: lama } = await admin.auth.admin.getUserById(m.user_id);
+    const u = lama?.user;
+    if (u && !u.app_metadata?.master_user_id) {
+      if (!u.last_sign_in_at) gagal("Kata sandi awal perlu dikeluarkan ulang oleh admin BK.", "siswa", dari);
+      const sb = await bkServer();
+      const { error } = await sb.auth.signInWithPassword({ email, password: sandi });
+      if (!error) {
+        const wajib = !!u.app_metadata?.wajib_ganti_password;
+        const { data: mm } = await admin.from("murid").select("master_murid_id").eq("id", m.id).maybeSingle();
+        try {
+          const a = await buatAkunPusat({ nisn, masterMuridId: (mm?.master_murid_id as string) ?? null, sandi });
+          if (!a.sandiDipakai) gagal("Akun sudah ada di Data Induk dengan kata sandi lain. Hubungi admin BK.", "siswa", dari);
+          await setSandiPusat(a.id, sandi, wajib);
+          await admin.auth.admin.updateUserById(m.user_id, { app_metadata: { master_user_id: a.id, wajib_ganti_password: wajib } });
+        } catch (e: any) {
+          if (e?.digest?.startsWith?.("NEXT_REDIRECT")) throw e;
+          await sb.auth.signOut();
+          gagal("Akun belum bisa dipindahkan ke Data Induk. Hubungi admin BK.", "siswa", dari);
+        }
+        redirect(wajib ? "/ganti-password" : "/");
+      }
+    }
+  }
+  gagal("NISN atau kata sandi salah.", "siswa", dari);
 }
 
 export async function keluar() {

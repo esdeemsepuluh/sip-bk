@@ -56,7 +56,6 @@ export function susunRencana(m: DataMaster, bk: BkState) {
   const peringatan = {
     siswaAktif: muridAktif.length,
     siswaTanpaNisn: muridAktif.filter((x) => !x.nisn).length,
-    siswaTanpaTglLahir: muridAktif.filter((x) => !m.tglLahirAda.has(x.id)).length,
     siswaTanpaRombel: muridAktif.filter((x) => !adaRombel.has(x.id)).length,
     siswaTanpaGuruWali: muridAktif.filter((x) => !adaWali.has(x.id)).length,
     guruAktifTanpaNip: guruAktif.filter((g) => !g.nip).length,

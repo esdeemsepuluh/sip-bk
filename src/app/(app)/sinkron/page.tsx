@@ -7,7 +7,6 @@ export const maxDuration = 60;
 const S = Number(process.env.SCHOOL_ID ?? 1);
 const LABEL: Record<string, string> = {
   siswaTanpaNisn: "Siswa aktif tanpa NISN (tidak bisa dibuatkan akun)",
-  siswaTanpaTglLahir: "Siswa aktif tanpa tanggal lahir (akan diberi kata sandi acak)",
   siswaTanpaRombel: "Siswa aktif tanpa rombel",
   siswaTanpaGuruWali: "Siswa aktif tanpa guru wali",
   guruAktifTanpaNip: "Guru aktif tanpa NIP",

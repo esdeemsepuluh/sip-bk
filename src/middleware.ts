@@ -18,7 +18,7 @@ export async function middleware(req: NextRequest) {
     }
   );
   const { data: { user } } = await sb.auth.getUser();
-  if (!user && !req.nextUrl.pathname.startsWith("/login") && !req.nextUrl.pathname.startsWith("/verifikasi")) {
+  if (!user && !req.nextUrl.pathname.startsWith("/login") && !req.nextUrl.pathname.startsWith("/masuk-siswa") && !req.nextUrl.pathname.startsWith("/verifikasi")) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
   return res;

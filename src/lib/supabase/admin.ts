@@ -17,3 +17,12 @@ export function masterClient() {
     { auth: { persistSession: false, autoRefreshToken: false } }
   );
 }
+
+// Klien admin Data Induk untuk akun login siswa (Auth). Kunci service: hanya di server.
+export function masterAuthAdmin() {
+  return createClient(
+    process.env.MASTER_SUPABASE_URL!,
+    process.env.MASTER_SUPABASE_SERVICE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } }
+  );
+}

@@ -129,3 +129,11 @@ Jalankan SQL: bk_tahap6a_kehadiran.sql (setelah 5b). Cek dengan bk_cek_status.sq
 - Akun dan peran ada di dasar sidebar (satu baris); ketuk untuk ganti peran atau keluar.
 - Logo sekolah: `public/brand/logo-sekolah.png`. Ikon aplikasi: `public/brand/icon-*.png`, `apple-touch-icon.png`, dan `src/app/favicon.ico`. Manifest PWA di `src/app/manifest.ts`.
 - `middleware.ts` mengecualikan `/brand/` dan manifest agar logo tampil di halaman masuk.
+
+## Akun siswa satu pintu (v0.19)
+Akun login siswa (NISN + kata sandi) disimpan di Supabase Auth **Data Induk** dan dipakai bersama SIP-BK, SIMGUWA, SIMEKS.
+- Kata sandi awal acak untuk semua siswa (tanggal lahir tidak dipakai lagi), wajib diganti saat masuk pertama. Batas ganti 31 hari.
+- Menu Akun siswa: laporan kelengkapan, buat akun, unduh CSV per rombel, keluarkan ulang sandi akun lama dan yang lewat batas.
+- Akun lama (sandi tanggal lahir) yang sudah pernah masuk dipindahkan otomatis ke Data Induk saat masuk berikutnya.
+- Syarat: `MASTER_SUPABASE_SERVICE_KEY` terisi, "Confirm email" di Data Induk tetap menyala (akun dibuat sudah terkonfirmasi).
+- Opsional di Data Induk (SQL Editor), mempercepat pencarian akun: lihat `docs/id_user_by_email_master.sql`.

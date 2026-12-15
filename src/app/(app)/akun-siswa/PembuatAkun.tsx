@@ -2,48 +2,105 @@
 import { useActionState, useEffect, useState } from "react";
 import { buatAkunSiswa, resetSandiSiswa, type Acak, type HasilBatch, type HasilReset } from "./actions";
 
-export function PembuatAkun({ sisaAwal }: { sisaAwal: number }) {
-  const [h, aksi, jalan] = useActionState<HasilBatch | null, FormData>(buatAkunSiswa, null);
+const KUNCI = "sip-bk-sandi-awal";
+const muat = (): Acak[] => { try { return JSON.parse(sessionStorage.getItem(KUNCI) ?? "[]"); } catch { return []; } };
+const simpan = (a: Acak[]) => { try { sessionStorage.setItem(KUNCI, JSON.stringify(a)); } catch {} };
+
+function unduhCsv(baris: Acak[], nama: string) {
+  const urut = [...baris].sort((a, b) => a.rombel.localeCompare(b.rombel) || a.nama.localeCompare(b.nama));
+  const csv = "Rombel,Nama,NISN,Kata sandi awal\n" + urut.map((x) => [x.rombel, x.nama, x.nisn, x.sandi].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+  a.download = nama; a.click();
+}
+
+function DaftarSandi({ acak, hapus }: { acak: Acak[]; hapus: () => void }) {
+  const rombel = [...new Set(acak.map((x) => x.rombel))].sort();
+  const [pilih, setPilih] = useState("");
+  const tampil = pilih ? acak.filter((x) => x.rombel === pilih) : acak;
+  if (!acak.length) return null;
+  return (
+    <section style={{ marginTop: "1.5rem" }}>
+      <h3>Kata sandi awal ({acak.length} siswa)</h3>
+      <p><strong>Unduh sekarang.</strong> Kata sandi tidak disimpan di server dan tidak akan ditampilkan lagi. Daftar ini mencakup semua putaran pembuatan sejak halaman dibuka (tersimpan sementara di tab ini). Bagikan lewat wali kelas, lalu hapus berkasnya.</p>
+      <div className="baris" style={{ flexWrap: "wrap", gap: ".5rem" }}>
+        <button className="tombol tombol-auto" type="button" onClick={() => unduhCsv(acak, "sandi-awal-semua-rombel.csv")}>Unduh semua (CSV)</button>
+        <select value={pilih} onChange={(e) => setPilih(e.target.value)} aria-label="Pilih rombel" style={{ padding: ".5rem", border: "1px solid var(--garis)", borderRadius: 6, font: "inherit" }}>
+          <option value="">Semua rombel</option>
+          {rombel.map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
+        <button className="tombol pelan" type="button" disabled={!pilih} onClick={() => unduhCsv(tampil, `sandi-awal-${pilih.replace(/[^\w.-]+/g, "_")}.csv`)}>Unduh rombel ini</button>
+        <button className="tombol pelan" type="button" onClick={() => { if (confirm("Hapus daftar dari layar? Pastikan CSV sudah diunduh.")) hapus(); }}>Hapus dari layar</button>
+      </div>
+      <table className="tabel" style={{ marginTop: ".8rem" }}>
+        <thead><tr><th>Rombel</th><th>Nama</th><th>NISN</th><th>Kata sandi awal</th></tr></thead>
+        <tbody>{tampil.slice(0, 300).map((x) => <tr key={x.nisn}><td>{x.rombel}</td><td>{x.nama}</td><td>{x.nisn}</td><td><code>{x.sandi}</code></td></tr>)}</tbody>
+      </table>
+      {tampil.length > 300 && <small>Menampilkan 300 pertama. CSV memuat semuanya.</small>}
+    </section>
+  );
+}
+
+function useDaftar(h: HasilBatch | null) {
   const [acak, setAcak] = useState<Acak[]>([]);
-  useEffect(() => { if (h?.acak.length) setAcak((a) => [...a, ...h.acak]); }, [h]);
+  useEffect(() => { setAcak(muat()); }, []);
+  useEffect(() => {
+    if (!h?.acak.length) return;
+    setAcak((a) => {
+      const peta = new Map(a.map((x) => [x.nisn, x]));
+      h.acak.forEach((x) => peta.set(x.nisn, x));
+      const baru = [...peta.values()]; simpan(baru); return baru;
+    });
+  }, [h]);
+  return { acak, hapus: () => { setAcak([]); simpan([]); } };
+}
+
+function Hasil({ h }: { h: HasilBatch }) {
+  return (
+    <>
+      <div className="info" style={{ marginTop: "1rem" }} role="status">
+        Dibuat/diproses: {h.dibuat + h.sudahAda}. Gagal: {h.gagal.length}. Sisa: {h.sisa}.
+        {h.sisa > 0 && " Tekan tombol lagi untuk melanjutkan."}
+      </div>
+      {h.galat && <div className="galat" role="alert">{h.galat}</div>}
+      {h.gagal.length > 0 && (
+        <details style={{ marginTop: ".5rem" }}><summary>Lihat yang gagal ({h.gagal.length})</summary>
+          <ul>{h.gagal.slice(0, 50).map((g, i) => <li key={i}>{g.nama}: {g.alasan}</li>)}</ul></details>
+      )}
+    </>
+  );
+}
+
+export function PembuatAkun({ sisaAwal, siap }: { sisaAwal: number; siap: boolean }) {
+  const [h, aksi, jalan] = useActionState<HasilBatch | null, FormData>(buatAkunSiswa, null);
+  const { acak, hapus } = useDaftar(h);
   const sisa = h ? h.sisa : sisaAwal;
+  return (
+    <>
+      <form action={aksi}>
+        <button className="tombol tombol-auto" type="submit" disabled={jalan || sisa === 0 || !siap}>
+          {jalan ? "Membuat akun… mohon tunggu" : sisa === 0 ? "Semua akun sudah dibuat" : `Buat akun siswa (sisa ${sisa})`}
+        </button>
+      </form>
+      {h && <Hasil h={h} />}
+      <DaftarSandi acak={acak} hapus={hapus} />
+    </>
+  );
+}
 
-  const unduh = () => {
-    const csv = "Nama,Rombel,NISN,Kata sandi awal\n" + acak.map((x) => [x.nama, x.rombel, x.nisn, x.sandi].map((v) => `"${v}"`).join(",")).join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "sandi-awal-acak.csv"; a.click();
-  };
-
+export function Pengeluar({ aksi: act, sisaAwal, label }: { aksi: (p: HasilBatch | null, f: FormData) => Promise<HasilBatch>; sisaAwal: number; label: string }) {
+  const [h, aksi, jalan] = useActionState<HasilBatch | null, FormData>(act, null);
+  const { acak, hapus } = useDaftar(h);
+  const sisa = h ? h.sisa : sisaAwal;
   return (
     <>
       <form action={aksi}>
         <button className="tombol tombol-auto" type="submit" disabled={jalan || sisa === 0}>
-          {jalan ? "Membuat akun… mohon tunggu" : sisa === 0 ? "Semua akun sudah dibuat" : `Buat akun siswa (sisa ${sisa})`}
+          {jalan ? "Memproses… mohon tunggu" : sisa === 0 ? "Selesai" : `${label} (sisa ${sisa})`}
         </button>
       </form>
-      {h && (
-        <div className="info" style={{ marginTop: "1rem" }} role="status">
-          Dibuat: {h.dibuat}. Sudah ada dan ditautkan: {h.sudahAda}. Gagal: {h.gagal.length}. Sisa: {h.sisa}.
-          {h.sisa > 0 && " Tekan tombol lagi untuk melanjutkan."}
-        </div>
-      )}
-      {h?.galat && <div className="galat" role="alert">{h.galat}</div>}
-      {h && h.gagal.length > 0 && (
-        <details style={{ marginTop: ".5rem" }}><summary>Lihat yang gagal ({h.gagal.length})</summary>
-          <ul>{h.gagal.slice(0, 50).map((g, i) => <li key={i}>{g.nama}: {g.alasan}</li>)}</ul></details>
-      )}
-      {acak.length > 0 && (
-        <section style={{ marginTop: "1.5rem" }}>
-          <h3>Kata sandi acak ({acak.length} siswa tanpa tanggal lahir)</h3>
-          <p><strong>Catat atau unduh sekarang.</strong> Kata sandi ini tidak disimpan dan tidak akan ditampilkan lagi. Bagikan lewat wali kelas atau guru BK.</p>
-          <button className="tombol pelan" type="button" onClick={unduh}>Unduh CSV</button>
-          <table className="tabel" style={{ marginTop: ".8rem" }}>
-            <thead><tr><th>Nama</th><th>Rombel</th><th>NISN</th><th>Kata sandi awal</th></tr></thead>
-            <tbody>{acak.map((x) => <tr key={x.nisn}><td>{x.nama}</td><td>{x.rombel}</td><td>{x.nisn}</td><td><code>{x.sandi}</code></td></tr>)}</tbody>
-          </table>
-        </section>
-      )}
+      {h && <Hasil h={h} />}
+      <DaftarSandi acak={acak} hapus={hapus} />
     </>
   );
 }
@@ -55,13 +112,12 @@ export function ResetSandi() {
       <form action={aksi} className="baris">
         <input name="nisn" inputMode="numeric" placeholder="NISN siswa" aria-label="NISN siswa" required
           style={{ padding: ".55rem", border: "1px solid var(--garis)", borderRadius: 6, font: "inherit" }} />
-        <button className="tombol tombol-auto" type="submit" disabled={jalan}>Kembalikan ke kata sandi awal</button>
+        <button className="tombol tombol-auto" type="submit" disabled={jalan}>Buat sandi acak baru</button>
       </form>
       {h && (
         <div className={h.nama ? "info" : "galat"} style={{ marginTop: ".8rem" }} role="status">
           {h.pesan} {h.nama && <>({h.nama})</>}
-          {h.sandi && <> Kata sandi sementara: <code>{h.sandi}</code> (catat sekarang).</>}
-          {h.nama && !h.sandi && <> Kata sandi awal = tanggal lahir (HHBBTTTT).</>}
+          {h.sandi && <> Kata sandi sementara: <code>{h.sandi}</code> (catat sekarang, tidak ditampilkan lagi).</>}
         </div>
       )}
     </>
