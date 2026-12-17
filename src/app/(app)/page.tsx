@@ -2,13 +2,15 @@ import Link from "next/link";
 import { ambilSesi, modeAktif, NAMA_MODE } from "@/lib/peran";
 import { BerandaSiswa } from "./BerandaSiswa";
 import { Ikon } from "./Ikon";
+import { rentangValid } from "@/lib/rentang-hadir";
 
-export default async function Beranda() {
+export default async function Beranda({ searchParams }: { searchParams: Promise<{ rentang?: string }> }) {
+  const { rentang } = await searchParams;
   const sesi = (await ambilSesi())!;
   const { mode, menu } = await modeAktif(sesi.peran);
   if (mode === "siswa") {
     return (<>
-      <BerandaSiswa nama={sesi.nama} />
+      <BerandaSiswa nama={sesi.nama} rentang={rentangValid(rentang)} />
       <h2 style={{ marginTop: "2rem" }}>Menu</h2>
       <ul className="daftar-modul">
         {menu.map((m) => (
