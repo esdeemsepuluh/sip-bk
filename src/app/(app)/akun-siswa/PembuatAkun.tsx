@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { cetakPotongan, cetakTabel, unduhExcel } from "./ekspor-sandi";
 import { buatAkunSiswa, resetSandiSiswa, type Acak, type HasilBatch, type HasilReset } from "./actions";
 
@@ -75,38 +75,76 @@ function Hasil({ h }: { h: HasilBatch }) {
   );
 }
 
-export function PembuatAkun({ sisaAwal, siap }: { sisaAwal: number; siap: boolean }) {
-  const [h, aksi, jalan] = useActionState<HasilBatch | null, FormData>(buatAkunSiswa, null);
+/** Menjalankan putaran server berulang sampai sisa 0, tanpa perlu menekan tombol lagi. Berhenti bila ditekan Berhenti atau tidak ada kemajuan. */
+function Otomatis({ act, sisaAwal, label, siap = true, selesaiLabel }: { act: (p: HasilBatch | null, f: FormData) => Promise<HasilBatch>; sisaAwal: number; label: string; siap?: boolean; selesaiLabel: string }) {
+  const [h, setH] = useState<HasilBatch | null>(null);
+  const [total, setTotal] = useState({ ok: 0, gagal: 0, putaran: 0 });
+  const [jalan, setJalan] = useState(false);
+  const [alasan, setAlasan] = useState("");
+  const henti = useRef(false);
+  const kumpul = useRef<Acak[]>([]);
   const { acak, hapus } = useDaftar(h);
   const sisa = h ? h.sisa : sisaAwal;
+  const awalSisa = useRef(sisaAwal);
+
+  useEffect(() => {
+    if (!jalan) return;
+    const f = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", f);
+    return () => window.removeEventListener("beforeunload", f);
+  }, [jalan]);
+
+  async function mulai() {
+    henti.current = false; setJalan(true); setAlasan(""); kumpul.current = [];
+    let ok = 0, gagal = 0, putaran = 0, terakhir: HasilBatch | null = null;
+    try {
+      while (!henti.current) {
+        const r = await act(null, new FormData());
+        putaran++; terakhir = r; setH(r);
+        kumpul.current.push(...r.acak);
+        ok += r.dibuat + r.sudahAda; gagal += r.gagal.length;
+        setTotal({ ok, gagal, putaran });
+        if (r.galat) { setAlasan(r.galat); break; }
+        if (r.sisa === 0) break;
+        if (r.dibuat + r.sudahAda === 0) { setAlasan("Tidak ada kemajuan pada putaran terakhir. Lihat daftar yang gagal, perbaiki, lalu jalankan lagi."); break; }
+      }
+      if (henti.current) setAlasan("Dihentikan. Tekan tombol lagi untuk melanjutkan; yang sudah dibuat tidak diulang.");
+    } catch (e) {
+      setAlasan("Koneksi terputus atau server timeout. Kata sandi yang sudah tampil di bawah tetap aman di tab ini. Tekan tombol lagi untuk melanjutkan.");
+    }
+    setJalan(false);
+    if (terakhir && terakhir.sisa === 0 && !henti.current && kumpul.current.length) {
+      try { unduhExcel(kumpul.current, "sandi-awal-semua-rombel.xlsx"); } catch {}
+    }
+  }
+
+  const persen = awalSisa.current > 0 ? Math.min(100, Math.round(((awalSisa.current - sisa) / awalSisa.current) * 100)) : 100;
   return (
     <>
-      <form action={aksi}>
-        <button className="tombol tombol-auto" type="submit" disabled={jalan || sisa === 0 || !siap}>
-          {jalan ? "Membuat akun… mohon tunggu" : sisa === 0 ? "Semua akun sudah dibuat" : `Buat akun siswa (sisa ${sisa})`}
+      {!jalan ? (
+        <button className="tombol tombol-auto" type="button" onClick={mulai} disabled={sisa === 0 || !siap}>
+          {sisa === 0 ? selesaiLabel : `${label} (sisa ${sisa})`}
         </button>
-      </form>
-      {h && <Hasil h={h} />}
+      ) : (
+        <div className="baris" style={{ gap: ".6rem", flexWrap: "wrap" }}>
+          <button className="tombol tombol-auto" type="button" disabled>Memproses… {persen}% (putaran {total.putaran + 1})</button>
+          <button className="tombol pelan" type="button" onClick={() => { henti.current = true; }}>Berhenti setelah putaran ini</button>
+        </div>
+      )}
+      {jalan && <div className="info" style={{ marginTop: ".8rem" }} role="status">Jangan tutup atau muat ulang tab ini. Sisa {sisa} siswa. Berhasil {total.ok}, gagal {total.gagal}. Saat selesai, file Excel berisi semua kata sandi diunduh otomatis.</div>}
+      {!jalan && h && <Hasil h={h} />}
+      {alasan && <div className="galat" role="alert" style={{ marginTop: ".5rem" }}>{alasan}</div>}
       <DaftarSandi acak={acak} hapus={hapus} />
     </>
   );
 }
 
+export function PembuatAkun({ sisaAwal, siap }: { sisaAwal: number; siap: boolean }) {
+  return <Otomatis act={buatAkunSiswa} sisaAwal={sisaAwal} siap={siap} label="Buat semua akun siswa" selesaiLabel="Semua akun sudah dibuat" />;
+}
+
 export function Pengeluar({ aksi: act, sisaAwal, label }: { aksi: (p: HasilBatch | null, f: FormData) => Promise<HasilBatch>; sisaAwal: number; label: string }) {
-  const [h, aksi, jalan] = useActionState<HasilBatch | null, FormData>(act, null);
-  const { acak, hapus } = useDaftar(h);
-  const sisa = h ? h.sisa : sisaAwal;
-  return (
-    <>
-      <form action={aksi}>
-        <button className="tombol tombol-auto" type="submit" disabled={jalan || sisa === 0}>
-          {jalan ? "Memproses… mohon tunggu" : sisa === 0 ? "Selesai" : `${label} (sisa ${sisa})`}
-        </button>
-      </form>
-      {h && <Hasil h={h} />}
-      <DaftarSandi acak={acak} hapus={hapus} />
-    </>
-  );
+  return <Otomatis act={act} sisaAwal={sisaAwal} label={label} selesaiLabel="Selesai" />;
 }
 
 export function ResetSandi() {
