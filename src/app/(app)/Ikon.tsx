@@ -23,6 +23,7 @@ const P = {
   orangTambah: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6" /><path d="M22 11h-6" /></>,
   kunci: <><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9" /><path d="m16 7 3 3" /></>,
   tas: <><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></>,
+  bantuan: <><circle cx="12" cy="12" r="9" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.2" /><path d="M12 17.5h.01" /></>,
   titik: <circle cx="12" cy="12" r="3" />,
 } as const;
 
@@ -32,7 +33,7 @@ const PETA: Record<string, keyof typeof P> = {
   "/surat": "surat", "/siswa-binaan": "orang", "/catatan-bk": "berkas", "/rujukan": "masuk", "/laporan-bk": "grafik",
   "/laporan": "grafik", "/peringatan-dini": "denyut", "/kontak-wa": "telepon", "/rujukan-kirim": "kirim",
   "/ringkasan": "berkas", "/pengaturan-surat": "atur", "/sinkron": "segar", "/akun-guru": "orangCek",
-  "/akun-siswa": "orangTambah", "/peran": "kunci", "/penugasan-bk": "tas",
+  "/akun-siswa": "orangTambah", "/peran": "kunci", "/penugasan-bk": "tas", "/panduan": "bantuan",
 };
 
 export function Ikon({ href, ukuran = 20 }: { href: string; ukuran?: number }) {

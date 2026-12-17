@@ -1,4 +1,5 @@
 import { loginGuru, loginSiswa } from "./actions";
+import { KolomSandi } from "./KolomSandi";
 
 // mode "siswa": hanya formulir siswa (tanpa tab). "guru": hanya formulir guru (halaman /staf). "campur": dua tab.
 export type ModeMasuk = "siswa" | "guru" | "campur";
@@ -9,11 +10,15 @@ export async function FormMasuk({ mode, sebagai, e }: { mode: ModeMasuk; sebagai
     <main className="masuk">
       <section className="masuk-sisi">
         <div className="masuk-merek">
-          <img src="/brand/logo-sekolah.png" alt="Logo SMK Negeri 10 Semarang" width={84} height={80} />
+          <img className="ikon-app" src="/brand/ikon-sip-bk.png" alt="Ikon SIP-BK" width={84} height={84} />
           <div>
             <h1>SIP-BK</h1>
-            <p>Sistem Informasi &amp; Pelayanan Bimbingan Konseling<br />SMK Negeri 10 Semarang</p>
+            <p>Sistem Informasi &amp; Pelayanan Bimbingan Konseling</p>
           </div>
+        </div>
+        <div className="masuk-sekolah">
+          <img src="/brand/logo-sekolah.png" alt="Logo SMK Negeri 10 Semarang" width={30} height={29} />
+          <span>SMK Negeri 10 Semarang</span>
         </div>
         <small>Isi percakapan hanya dapat dibaca oleh guru BK yang bertugas.</small>
       </section>
@@ -33,7 +38,7 @@ export async function FormMasuk({ mode, sebagai, e }: { mode: ModeMasuk; sebagai
               <div className="bidang"><label htmlFor="nisn">NISN</label>
                 <input id="nisn" name="nisn" inputMode="numeric" autoComplete="username" required /></div>
               <div className="bidang"><label htmlFor="sandi">Kata sandi</label>
-                <input id="sandi" name="sandi" type="password" autoComplete="current-password" required />
+                <KolomSandi id="sandi" name="sandi" autoComplete="current-password" />
                 <small>Masuk pertama kali dengan kata sandi awal dari wali kelas, lalu kamu akan diminta menggantinya. Akun yang sama dipakai di SIMGUWA dan SIMEKS.</small></div>
               <button className="tombol" type="submit">Masuk</button>
             </form>
@@ -42,7 +47,7 @@ export async function FormMasuk({ mode, sebagai, e }: { mode: ModeMasuk; sebagai
               <div className="bidang"><label htmlFor="email">Email Data Induk</label>
                 <input id="email" name="email" type="email" autoComplete="username" required /></div>
               <div className="bidang"><label htmlFor="sandi">Kata sandi</label>
-                <input id="sandi" name="sandi" type="password" autoComplete="current-password" required />
+                <KolomSandi id="sandi" name="sandi" autoComplete="current-password" />
                 <small>Sama dengan akun di aplikasi Data Induk.</small></div>
               <button className="tombol" type="submit">Masuk</button>
             </form>

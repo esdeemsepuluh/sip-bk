@@ -237,3 +237,36 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--laut); width: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* ---------- Ikon aplikasi & kolom sandi ---------- */
+/* Ikon berlatar biru tua: beri cincin tipis agar tetap terbaca di atas latar indigo. */
+.ikon-app { border-radius: 22%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .22), 0 8px 22px -8px rgba(0, 0, 0, .5); height: auto; }
+.masuk-merek img.ikon-app { width: 72px; flex: none; }
+.merek-atas img.ikon-app { width: 30px; border-radius: 9px; box-shadow: 0 0 0 1px var(--garis-tebal); }
+.laci-kepala img.ikon-app { width: 44px; }
+.logo-kotak.ikon-app { width: 56px; box-shadow: 0 6px 16px -8px rgba(23, 22, 58, .6); }
+.masuk-sekolah { display: flex; align-items: center; gap: .6rem; margin-top: 1.25rem; font-size: .9rem; font-weight: 600; color: #e6e5f5; }
+.masuk-sekolah img { width: 28px; height: auto; background: #fff; border-radius: 8px; padding: 2px; }
+@media (min-width: 880px) { .masuk-merek img.ikon-app { width: 112px; } .masuk-sekolah { margin-top: 0; } }
+
+.sandi-bungkus { position: relative; }
+.sandi-bungkus input { padding-right: 3.1rem; }
+.sandi-mata { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--abu); cursor: pointer; }
+.sandi-mata:hover { background: rgba(42, 36, 112, .08); color: var(--laut); }
+.sandi-mata[aria-pressed="true"] { color: var(--aksen); }
+
+/* ---------- Halaman Panduan ---------- */
+.pandu-intro { max-width: 760px; }
+.pandu-peran { display: inline-flex; align-items: center; gap: .4rem; }
+.pandu-daftar { display: grid; gap: .8rem; max-width: 820px; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.pandu-bagian { background: var(--putih); border: 1px solid var(--garis); border-radius: 14px; padding: 1rem 1.1rem; }
+.pandu-bagian > header { display: flex; align-items: center; gap: .7rem; margin-bottom: .45rem; }
+.pandu-bagian .modul-ikon { flex: none; }
+.pandu-bagian h2 { margin: 0; font-size: 1.1rem; }
+.pandu-bagian p { margin: 0 0 .5rem; color: var(--tinta); }
+.pandu-bagian ol, .pandu-bagian ul { margin: .2rem 0 .6rem 1.2rem; padding: 0; }
+.pandu-bagian li { margin: .2rem 0; }
+.pandu-bagian .pandu-buka { font-weight: 600; }
+.pandu-catatan { background: #f3f2fb; border: 1px solid var(--garis-tebal); border-radius: 10px; padding: .55rem .8rem; font-size: .92rem; margin: .4rem 0 .6rem; }
+.pandu-ganda { max-width: 820px; margin-top: 1.25rem; }
+@media print { .topbar, .laci, .tirai, .pandu-buka { display: none !important; } }

@@ -49,7 +49,7 @@ export function Kerangka({ menu, nama, modeAktif, opsiMode, belumDibaca, gantiMo
           <svg width="22" height="22" viewBox="0 0 24 24" {...garisIkon} aria-hidden="true"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h10" /></svg>
         </button>
         <Link href="/" className="merek-atas" aria-label="SIP-BK, ke beranda">
-          <img src="/brand/logo-sekolah.png" alt="" width={28} height={27} />
+          <img className="ikon-app" src="/brand/ikon-sip-bk.png" alt="" width={30} height={30} />
           <span>SIP-BK</span>
         </Link>
         <Lonceng awal={belumDibaca} />
@@ -59,7 +59,7 @@ export function Kerangka({ menu, nama, modeAktif, opsiMode, belumDibaca, gantiMo
 
       <aside id="laci-menu" className={`laci${buka ? " buka" : ""}`} aria-label="Menu utama">
         <div className="laci-kepala">
-          <img src="/brand/logo-sekolah.png" alt="Logo SMK Negeri 10 Semarang" width={44} height={42} />
+          <img className="ikon-app" src="/brand/ikon-sip-bk.png" alt="Ikon SIP-BK" width={44} height={44} />
           <div className="laci-judul" title="Sistem Informasi &amp; Pelayanan Bimbingan Konseling">
             <strong>SIP-BK</strong>
             <span>SMK Negeri 10 Semarang</span>
