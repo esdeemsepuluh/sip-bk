@@ -4,23 +4,9 @@ import { ambilSesi } from "@/lib/peran";
 import { bkServer } from "@/lib/supabase/server";
 import { kirimRujukan } from "./actions";
 import { KATEGORI_RUJUKAN } from "@/lib/layanan";
-import { PilihSiswa } from "./PilihSiswa";
 
 const f = { width: "100%", padding: ".5rem", border: "1px solid var(--garis)", borderRadius: 6, font: "inherit" } as const;
 const STATUS: Record<string, string> = { terkirim: "Terkirim", diterima: "Diterima guru BK", sedang_ditangani: "Sedang ditangani", selesai: "Selesai" };
-
-
-// Ambil seluruh siswa aktif per 1000 baris (batas bawaan Supabase), agar >1000 siswa tetap termuat.
-async function semuaSiswa(sb: Awaited<ReturnType<typeof bkServer>>) {
-  const semua: any[] = [];
-  for (let dari = 0; dari < 10000; dari += 1000) {
-    const { data, error } = await sb.from("murid").select("id,nama,rombel:rombel_id(nama)").eq("status", "aktif").order("nama").order("id").range(dari, dari + 999);
-    if (error || !data) break;
-    semua.push(...data);
-    if (data.length < 1000) break;
-  }
-  return { data: semua };
-}
 
 export default async function RujukanKirim({ searchParams }: { searchParams: Promise<{ ok?: string; e?: string }> }) {
   const sesi = await ambilSesi();
@@ -28,7 +14,7 @@ export default async function RujukanKirim({ searchParams }: { searchParams: Pro
   const { ok, e } = await searchParams;
   const sb = await bkServer();
   const [{ data: siswa }, { data: riwayat }, { data: notifWa }] = await Promise.all([
-    semuaSiswa(sb),
+    sb.from("murid").select("id,nama,rombel:rombel_id(nama)").eq("status", "aktif").order("nama").limit(300),
     sb.from("rujukan").select("id,urgensi,status,tanggapan,dibuat_pada,murid:murid_id(nama)").eq("dari_user", sesi.user.id).order("id", { ascending: false }).limit(30),
     ok ? sb.from("notifikasi").select("id").eq("jenis", "rujukan_terkirim").not("wa_ke", "is", null).order("id", { ascending: false }).limit(1) : Promise.resolve({ data: [] as any[] }),
   ]);
@@ -45,8 +31,11 @@ export default async function RujukanKirim({ searchParams }: { searchParams: Pro
       {e && <div className="galat" role="alert">{e}</div>}
 
       <form action={kirimRujukan} style={{ maxWidth: 640 }}>
-        <div className="bidang"><label htmlFor="murid-cari">Siswa</label>
-          <PilihSiswa siswa={(siswa ?? []).map((s: any) => ({ id: String(s.id), nama: s.nama, rombel: s.rombel?.nama ?? "-" }))} style={f} /></div>
+        <div className="bidang"><label htmlFor="murid">Siswa</label>
+          <select id="murid" name="murid" required defaultValue="" style={f}>
+            <option value="" disabled>Pilih siswa…</option>
+            {(siswa ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.nama} ({s.rombel?.nama ?? "-"})</option>)}
+          </select></div>
         <fieldset style={{ border: "1px solid var(--garis)", borderRadius: 6, background: "var(--putih)", padding: ".7rem 1rem", marginBottom: "1rem" }}>
           <legend>Yang Anda amati</legend>
           {Object.entries(KATEGORI_RUJUKAN).map(([k, l]) => <label key={k} style={{ display: "block" }}><input type="checkbox" name="kategori" value={k} /> {l}</label>)}

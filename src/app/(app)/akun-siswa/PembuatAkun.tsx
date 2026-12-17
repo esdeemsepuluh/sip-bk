@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useEffect, useState } from "react";
+import { cetakPotongan, cetakTabel, unduhExcel } from "./ekspor-sandi";
 import { buatAkunSiswa, resetSandiSiswa, type Acak, type HasilBatch, type HasilReset } from "./actions";
 
 const KUNCI = "sip-bk-sandi-awal";
@@ -22,7 +23,7 @@ function DaftarSandi({ acak, hapus }: { acak: Acak[]; hapus: () => void }) {
   return (
     <section style={{ marginTop: "1.5rem" }}>
       <h3>Kata sandi awal ({acak.length} siswa)</h3>
-      <p><strong>Unduh sekarang.</strong> Kata sandi tidak disimpan di server dan tidak akan ditampilkan lagi. Daftar ini mencakup semua putaran pembuatan sejak halaman dibuka (tersimpan sementara di tab ini). Bagikan lewat wali kelas, lalu hapus berkasnya.</p>
+      <p><strong>Unduh atau cetak sekarang.</strong> Kata sandi tidak disimpan di server dan tidak akan ditampilkan lagi. Daftar ini mencakup semua putaran pembuatan sejak halaman dibuka (tersimpan sementara di tab ini). Bagikan lewat wali kelas, lalu hapus berkasnya.</p>
       <div className="baris" style={{ flexWrap: "wrap", gap: ".5rem" }}>
         <button className="tombol tombol-auto" type="button" onClick={() => unduhCsv(acak, "sandi-awal-semua-rombel.csv")}>Unduh semua (CSV)</button>
         <select value={pilih} onChange={(e) => setPilih(e.target.value)} aria-label="Pilih rombel" style={{ padding: ".5rem", border: "1px solid var(--garis)", borderRadius: 6, font: "inherit" }}>
@@ -30,7 +31,10 @@ function DaftarSandi({ acak, hapus }: { acak: Acak[]; hapus: () => void }) {
           {rombel.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
         <button className="tombol pelan" type="button" disabled={!pilih} onClick={() => unduhCsv(tampil, `sandi-awal-${pilih.replace(/[^\w.-]+/g, "_")}.csv`)}>Unduh rombel ini</button>
-        <button className="tombol pelan" type="button" onClick={() => { if (confirm("Hapus daftar dari layar? Pastikan CSV sudah diunduh.")) hapus(); }}>Hapus dari layar</button>
+        <button className="tombol pelan" type="button" onClick={() => unduhExcel(tampil, pilih ? `sandi-awal-${pilih.replace(/[^\w.-]+/g, "_")}.xlsx` : "sandi-awal-semua-rombel.xlsx")}>Unduh Excel</button>
+        <button className="tombol pelan" type="button" onClick={() => cetakTabel(tampil)}>Cetak tabel per rombel</button>
+        <button className="tombol pelan" type="button" onClick={() => cetakPotongan(tampil)}>Cetak potongan per siswa</button>
+        <button className="tombol pelan" type="button" onClick={() => { if (confirm("Hapus daftar dari layar? Pastikan sudah diunduh atau dicetak.")) hapus(); }}>Hapus dari layar</button>
       </div>
       <table className="tabel" style={{ marginTop: ".8rem" }}>
         <thead><tr><th>Rombel</th><th>Nama</th><th>NISN</th><th>Kata sandi awal</th></tr></thead>

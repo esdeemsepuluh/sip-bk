@@ -35,7 +35,7 @@ export async function buatAkunSiswa(_prev: HasilBatch | null, _fd: FormData): Pr
     const mulai = Date.now();
     while (Date.now() - mulai < WAKTU_MAKS) {
       let q: any = admin.from("murid").select("id,master_murid_id,nisn,nama,rombel_id")
-        .eq("school_id", S).eq("status", "aktif").is("user_id", null).not("nisn", "is", null).order("id").limit(24);
+        .eq("school_id", S).eq("status", "aktif").is("user_id", null).not("nisn", "is", null).order("rombel_id").order("id").limit(24);
       if (dilewati.length) q = q.not("id", "in", `(${dilewati.join(",")})`);
       const { data: baris } = await q;
       if (!baris?.length) break;

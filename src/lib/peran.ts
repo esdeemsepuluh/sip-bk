@@ -17,7 +17,6 @@ export const MENU: Record<Peran, MenuItem[]> = {
     { href: "/poin-saya", label: "Poin dan tata tertib", tahap: 1 },
     { href: "/asesmen", label: "Asesmen saya", tahap: 1 },
     { href: "/tata-tertib", label: "Daftar tata tertib", tahap: 1 },
-    { href: "/panduan", label: "Panduan", tahap: 1 },
   ],
   guru_bk: [
     { href: "/antrean", label: "Antrean konsultasi", tahap: 1 },
@@ -33,7 +32,6 @@ export const MENU: Record<Peran, MenuItem[]> = {
     { href: "/asesmen-bk", label: "Asesmen siswa", tahap: 1 },
     { href: "/peringatan-dini", label: "Peringatan dini", tahap: 1 },
     { href: "/kontak-wa", label: "Kontak WhatsApp", tahap: 1 },
-    { href: "/panduan", label: "Panduan", tahap: 1 },
   ],
   guru_wali: [
     { href: "/rekap-poin", label: "Rekap poin siswa asuh", tahap: 1 },
@@ -42,7 +40,6 @@ export const MENU: Record<Peran, MenuItem[]> = {
     { href: "/ringkasan", label: "Ringkasan dari guru BK", tahap: 1 },
     { href: "/kontak-wa", label: "Kontak WhatsApp", tahap: 1 },
     { href: "/peringatan-dini", label: "Peringatan dini", tahap: 1 },
-    { href: "/panduan", label: "Panduan", tahap: 1 },
   ],
   wali_kelas: [
     { href: "/pelanggaran", label: "Catat pelanggaran", tahap: 1 },
@@ -53,7 +50,6 @@ export const MENU: Record<Peran, MenuItem[]> = {
     { href: "/ringkasan", label: "Ringkasan dari guru BK", tahap: 1 },
     { href: "/kontak-wa", label: "Kontak WhatsApp", tahap: 1 },
     { href: "/peringatan-dini", label: "Peringatan dini", tahap: 1 },
-    { href: "/panduan", label: "Panduan", tahap: 1 },
   ],
   kesiswaan: [
     { href: "/tata-tertib", label: "Tata tertib", tahap: 1 },
@@ -65,12 +61,10 @@ export const MENU: Record<Peran, MenuItem[]> = {
     { href: "/kontak-wa", label: "Kontak WhatsApp", tahap: 1 },
     { href: "/peringatan-dini", label: "Peringatan dini", tahap: 1 },
     { href: "/laporan", label: "Laporan layanan BK", tahap: 1 },
-    { href: "/panduan", label: "Panduan", tahap: 1 },
   ],
   kepsek: [
     { href: "/laporan", label: "Laporan layanan BK", tahap: 1 },
     { href: "/kontak-wa", label: "Kontak WhatsApp", tahap: 1 },
-    { href: "/panduan", label: "Panduan", tahap: 1 },
   ],
   admin: [
     { href: "/sinkron", label: "Sinkron data induk", tahap: 1 },
@@ -81,7 +75,6 @@ export const MENU: Record<Peran, MenuItem[]> = {
     { href: "/penugasan-bk", label: "Penugasan guru BK", tahap: 1 },
     { href: "/kontak-wa", label: "Kontak WhatsApp", tahap: 1 },
     { href: "/laporan", label: "Laporan layanan BK", tahap: 1 },
-    { href: "/panduan", label: "Panduan", tahap: 1 },
   ],
 };
 
@@ -128,5 +121,5 @@ export async function modeAktif(peran: Peran[]) {
   const tersedia = modeTersedia(peran);
   const dipilih = (await cookies()).get("peran_aktif")?.value as Mode | undefined;
   const mode = dipilih && tersedia.includes(dipilih) ? dipilih : tersedia[0];   // selalu divalidasi ke peran asli
-  return { mode, tersedia, menu: menuGabungan(peranDariMode(mode)) };
+  return { mode, tersedia, menu: [...menuGabungan(peranDariMode(mode)), { href: "/panduan", label: "Panduan", tahap: 1 }] };
 }
