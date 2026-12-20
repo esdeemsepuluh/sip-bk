@@ -1,5 +1,6 @@
 import { gantiSandi } from "./actions";
 import { InputSandi } from "../InputSandi";
+import { TombolKirim } from "../TombolKirim";
 
 export default async function GantiPassword({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
   const { e } = await searchParams;
@@ -16,7 +17,7 @@ export default async function GantiPassword({ searchParams }: { searchParams: Pr
             <small>Minimal 8 karakter, campuran huruf dan angka.</small></div>
           <div className="bidang"><label htmlFor="ulang">Ulangi kata sandi baru</label>
             <InputSandi id="ulang" name="ulang" autoComplete="new-password" /></div>
-          <button className="tombol" type="submit">Simpan kata sandi</button>
+          <TombolKirim memproses="Menyimpan…">Simpan kata sandi</TombolKirim>
         </form>
       </div>
     </main>

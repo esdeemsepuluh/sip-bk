@@ -1,0 +1,7 @@
+.rangka { display: grid; gap: .9rem; max-width: 60rem; }
+.rangka .blok { border-radius: 14px; background: linear-gradient(90deg, #ececf4 25%, #f6f6fb 37%, #ececf4 63%); background-size: 400% 100%; animation: rangka-kilau 1.4s ease infinite; }
+.rangka .judul { height: 2rem; width: 55%; }
+.rangka .kartu { height: 7.5rem; }
+.rangka .baris { height: 1.1rem; width: 85%; }
+@keyframes rangka-kilau { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+@media (prefers-reduced-motion: reduce) { .rangka .blok { animation: none; } }

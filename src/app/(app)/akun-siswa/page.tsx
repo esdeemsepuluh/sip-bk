@@ -2,7 +2,7 @@ import { halamanAdmin } from "@/lib/peran";
 import { bkAdmin } from "@/lib/supabase/admin";
 import { ringkasAkunBK } from "@/lib/akun-bk";
 import { HARI_BATAS_GANTI } from "@/lib/akun-pusat";
-import { PembuatAkun, ResetSandi, Pengeluar } from "./PembuatAkun";
+import { PembuatAkun, ResetSandi, Pengeluar, LengkapiKurang, TerbitkanPerKelas } from "./PembuatAkun";
 import { pindahkanAkunLama, resetKedaluwarsa } from "./actions";
 
 export const maxDuration = 60;
@@ -73,6 +73,12 @@ export default async function AkunSiswa() {
           <Pengeluar aksi={resetKedaluwarsa} sisaAwal={rk.kedaluwarsa} label="Reset sandi yang lewat batas" />
         </>
       )}
+
+      <h2 style={{ marginTop: "2.5rem" }}>Terbitkan sandi per kelas atau semua siswa</h2>
+      <TerbitkanPerKelas />
+
+      <h2 style={{ marginTop: "2.5rem" }}>Lengkapi daftar yang kurang</h2>
+      <LengkapiKurang />
 
       <h2 style={{ marginTop: "2.5rem" }}>Siswa lupa kata sandi</h2>
       <p>Mengganti dengan kata sandi acak baru di Data Induk (berlaku di tiga aplikasi). Siswa wajib menggantinya lagi saat masuk. Tercatat di audit log.</p>

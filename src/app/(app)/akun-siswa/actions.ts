@@ -87,14 +87,96 @@ export async function buatAkunSiswa(_prev: HasilBatch | null, _fd: FormData): Pr
 }
 
 // 2) Keluarkan ulang sandi acak: (a) akun lama (sandi tanggal lahir) yang belum pernah dipakai masuk, (b) akun yang belum ganti sandi lewat batas hari.
-async function keluarkanUlang(pilih: "lama" | "kedaluwarsa"): Promise<HasilBatch> {
+type OpsiKurang = { pegang: Set<string>; mulai: string };
+
+async function muridBerAkun(admin: any) {
+  const peta = new Map<string, { nisn: string; rombel_id: number }>();
+  for (let dari = 0; ; dari += 1000) {
+    const { data, error } = await admin.from("murid").select("user_id,nisn,rombel_id").eq("school_id", S).eq("status", "aktif").not("user_id", "is", null).order("id").range(dari, dari + 999);
+    if (error) throw new Error(error.message);
+    (data ?? []).forEach((m: any) => peta.set(m.user_id, { nisn: bersihNisn(m.nisn), rombel_id: m.rombel_id }));
+    if (!data || data.length < 1000) break;
+  }
+  return peta;
+}
+
+/** Akun yang belum pernah diganti sandinya oleh siswa dan NISN-nya tidak ada di daftar yang sudah dipegang admin. */
+async function calonKurang(admin: any, o: OpsiKurang) {
+  const [semua, mm] = await Promise.all([semuaAkunSiswaBK(), muridBerAkun(admin)]);
+  return semua.filter((u) => {
+    const m = mm.get(u.id);
+    if (!m || !m.nisn || o.pegang.has(m.nisn)) return false;
+    if (!u.app_metadata?.master_user_id || u.app_metadata?.wajib_ganti_password !== true) return false;
+    const pada = u.app_metadata?.sandi_awal_pada as string | undefined;
+    return !(pada && pada >= o.mulai);        // yang sudah diberi sandi baru pada proses ini dilewati
+  }).map((u) => ({ u, m: mm.get(u.id)! }));
+}
+
+const ambilNisn = (teks: string) => new Set((teks.match(/\d{10}/g) ?? []).map(bersihNisn).filter(Boolean));
+
+export type PratinjauKurang = { dikenali: number; tidakAda: number; belumGanti: number; perRombel: { rombel: string; jumlah: number }[]; galat?: string };
+export async function pratinjauKurang(teks: string): Promise<PratinjauKurang> {
+  await wajibAdmin();
+  try {
+    const admin = bkAdmin();
+    const pegang = ambilNisn(teks);
+    const [calon, nama] = await Promise.all([calonKurang(admin, { pegang, mulai: "9" }), peta(admin)]);
+    const hitung = new Map<string, number>();
+    calon.forEach(({ m }) => { const r = nama.get(m.rombel_id) ?? "-"; hitung.set(r, (hitung.get(r) ?? 0) + 1); });
+    const semua = await semuaAkunSiswaBK();
+    const belumGanti = semua.filter((u) => u.app_metadata?.master_user_id && u.app_metadata?.wajib_ganti_password === true).length;
+    return { dikenali: pegang.size, tidakAda: calon.length, belumGanti, perRombel: [...hitung.entries()].map(([rombel, jumlah]) => ({ rombel, jumlah })).sort((a, b) => a.rombel.localeCompare(b.rombel, "id", { numeric: true })) };
+  } catch (e: any) { return { dikenali: 0, tidakAda: 0, belumGanti: 0, perRombel: [], galat: e?.message ?? "Gagal" }; }
+}
+
+type OpsiRombel = { rombelId: number | null; termasukGanti: boolean; mulai: string };
+
+async function calonRombel(admin: any, o: OpsiRombel) {
+  const [semua, mm] = await Promise.all([semuaAkunSiswaBK(), muridBerAkun(admin)]);
+  return semua.filter((u) => {
+    const m = mm.get(u.id);
+    if (!m || !m.nisn) return false;
+    if (o.rombelId != null && m.rombel_id !== o.rombelId) return false;
+    const pada = u.app_metadata?.sandi_awal_pada as string | undefined;
+    if (pada && pada >= o.mulai) return false;                 // sudah diterbitkan pada proses ini
+    if (o.termasukGanti) return true;
+    const belumGanti = u.app_metadata?.master_user_id && u.app_metadata?.wajib_ganti_password === true;
+    const lamaBelumPakai = !u.app_metadata?.master_user_id && !u.last_sign_in_at;
+    return !!(belumGanti || lamaBelumPakai);
+  }).map((u) => ({ u, m: mm.get(u.id)! }));
+}
+
+export type RingkasRombel = { id: number; nama: string; siswa: number; akun: number; belumGanti: number };
+export async function ringkasRombel(): Promise<RingkasRombel[]> {
+  await wajibAdmin();
+  const admin = bkAdmin();
+  const nama = await peta(admin);
+  const semua = await semuaAkunSiswaBK();
+  const flag = new Map(semua.map((u) => [u.id, u]));
+  const hit = new Map<number, RingkasRombel>();
+  for (let dari = 0; ; dari += 1000) {
+    const { data, error } = await admin.from("murid").select("user_id,rombel_id").eq("school_id", S).eq("status", "aktif").order("id").range(dari, dari + 999);
+    if (error) throw new Error(error.message);
+    (data ?? []).forEach((m: any) => {
+      const r = hit.get(m.rombel_id) ?? { id: m.rombel_id, nama: nama.get(m.rombel_id) ?? "-", siswa: 0, akun: 0, belumGanti: 0 };
+      r.siswa++;
+      const u = m.user_id ? flag.get(m.user_id) : undefined;
+      if (u) { r.akun++; if (u.app_metadata?.wajib_ganti_password === true || (!u.app_metadata?.master_user_id && !u.last_sign_in_at)) r.belumGanti++; }
+      hit.set(m.rombel_id, r);
+    });
+    if (!data || data.length < 1000) break;
+  }
+  return [...hit.values()].sort((a, b) => a.nama.localeCompare(b.nama, "id", { numeric: true }));
+}
+
+async function keluarkanUlang(pilih: "lama" | "kedaluwarsa" | "kurang" | "rombel", opsi?: OpsiKurang | OpsiRombel): Promise<HasilBatch> {
   const sesi = await wajibAdmin();
   const admin = bkAdmin();
   const hasil: HasilBatch = { dibuat: 0, sudahAda: 0, gagal: [], sisa: 0, acak: [] };
   try {
     const namaRombel = await peta(admin);
-    const semua = await semuaAkunSiswaBK();
-    const calon = semua.filter((u) => pilih === "lama"
+    const semua = pilih === "kurang" ? (await calonKurang(admin, opsi as OpsiKurang)).map((x) => x.u) : pilih === "rombel" ? (await calonRombel(admin, opsi as OpsiRombel)).map((x) => x.u) : await semuaAkunSiswaBK();
+    const calon = pilih === "kurang" || pilih === "rombel" ? semua : semua.filter((u) => pilih === "lama"
       ? !u.app_metadata?.master_user_id && !u.last_sign_in_at
       : !!u.app_metadata?.master_user_id && u.app_metadata?.wajib_ganti_password === true && kedaluwarsa(u));
     const mulai = Date.now();
@@ -134,6 +216,18 @@ async function keluarkanUlang(pilih: "lama" | "kedaluwarsa"): Promise<HasilBatch
 }
 export async function pindahkanAkunLama(_p: HasilBatch | null, _fd: FormData) { return keluarkanUlang("lama"); }
 export async function resetKedaluwarsa(_p: HasilBatch | null, _fd: FormData) { return keluarkanUlang("kedaluwarsa"); }
+export async function terbitkanPerRombel(_p: HasilBatch | null, fd: FormData) {
+  const r = String(fd.get("rombel") ?? "");
+  const mulai = String(fd.get("mulai") ?? "");
+  if (!mulai) return { dibuat: 0, sudahAda: 0, gagal: [], sisa: 0, acak: [], galat: "Permintaan tidak lengkap." } as HasilBatch;
+  return keluarkanUlang("rombel", { rombelId: r ? Number(r) : null, termasukGanti: fd.get("ganti") === "1", mulai });
+}
+export async function resetYangKurang(_p: HasilBatch | null, fd: FormData) {
+  const pegang = ambilNisn(String(fd.get("pegang") ?? ""));
+  const mulai = String(fd.get("mulai") ?? "");
+  if (pegang.size < 10 || !mulai) return { dibuat: 0, sudahAda: 0, gagal: [], sisa: 0, acak: [], galat: "Daftar NISN yang dipegang terlalu sedikit atau kosong. Proses dibatalkan." } as HasilBatch;
+  return keluarkanUlang("kurang", { pegang, mulai });
+}
 
 export type HasilReset = { pesan: string; nama?: string; sandi?: string; acak?: boolean };
 

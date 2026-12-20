@@ -10,10 +10,8 @@ export const metadata: Metadata = {
   description: "Sistem Informasi & Pelayanan Bimbingan Konseling SMK Negeri 10 Semarang",
   applicationName: "SIP-BK",
   manifest: "/manifest.webmanifest",
-  icons: {
-    icon: [{ url: "/favicon.ico" }, { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180" }],
-  },
+  // Ikon tab dan ikon iOS dipasang otomatis dari src/app/favicon.ico, icon.png, dan apple-icon.png.
+  // Next menambahkan hash isi berkas pada alamatnya, sehingga ikon baru tidak tertahan cache peramban.
   appleWebApp: { capable: true, title: "SIP-BK", statusBarStyle: "default" },
 };
 

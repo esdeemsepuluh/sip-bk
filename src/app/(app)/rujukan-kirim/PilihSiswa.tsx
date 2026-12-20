@@ -1,124 +1,82 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Avatar } from "@/app/Avatar";
 
-export type OpsiSiswa = { id: string; nama: string; rombel: string };
+export type SiswaPilihan = { id: number; nama: string; kelas: string; master_murid_id: string | null; foto_versi: number | null };
 
-const BATAS_TAMPIL = 40;
-const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[’`]/g, "'");
+const normal = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
 
-/**
- * Kolom pilih siswa yang bisa diketik. Setiap huruf yang diketik langsung
- * menyaring daftar (cocok pada nama maupun rombel, mis. "rpl 3").
- * Nilai yang dikirim ke server tetap id siswa lewat input tersembunyi bernama "murid".
- */
-export function PilihSiswa({ siswa, style }: { siswa: OpsiSiswa[]; style?: React.CSSProperties }) {
+// Pilih siswa dengan mengetik: daftar menyempit mengikuti huruf yang diketik (nama atau kelas), semua siswa tersedia,
+// dan daftar bisa digulir lalu diklik. Nilai yang dikirim ke server tetap id siswa (input tersembunyi "murid").
+export function PilihSiswa({ siswa, name = "murid" }: { siswa: SiswaPilihan[]; name?: string }) {
   const [teks, setTeks] = useState("");
-  const [terpilih, setTerpilih] = useState<OpsiSiswa | null>(null);
-  const [terbuka, setTerbuka] = useState(false);
-  const [sorot, setSorot] = useState(0);
-  const kotak = useRef<HTMLDivElement>(null);
+  const [terpilih, setTerpilih] = useState<SiswaPilihan | null>(null);
+  const [buka, setBuka] = useState(false);
+  const [aktif, setAktif] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
   const daftar = useRef<HTMLUListElement>(null);
 
-  const indeks = useMemo(() => siswa.map((s) => ({ s, kunci: norm(`${s.nama} ${s.rombel}`), nama: norm(s.nama) })), [siswa]);
-
+  const indeks = useMemo(() => siswa.map((s) => ({ s, kunci: normal(`${s.nama} ${s.kelas}`), nama: normal(s.nama) })), [siswa]);
   const hasil = useMemo(() => {
-    const kata = norm(teks).split(/\s+/).filter(Boolean);
-    if (kata.length === 0) return { baris: indeks.slice(0, BATAS_TAMPIL).map((x) => x.s), total: indeks.length };
+    const q = normal(terpilih ? "" : teks);
+    if (!q) return indeks.map((x) => x.s);
+    const kata = q.split(" ");
     const cocok = indeks.filter((x) => kata.every((k) => x.kunci.includes(k)));
-    // Awalan nama didahulukan, lalu urut abjad (urutan asli dari server dipertahankan).
-    const skor = (x: (typeof indeks)[number]) => (x.nama.startsWith(kata[0]) ? 0 : x.nama.split(" ").some((w) => w.startsWith(kata[0])) ? 1 : 2);
-    const urut = cocok.map((x, i) => ({ x, i, sk: skor(x) })).sort((a, b) => a.sk - b.sk || a.i - b.i);
-    return { baris: urut.slice(0, BATAS_TAMPIL).map((o) => o.x.s), total: cocok.length };
-  }, [teks, indeks]);
+    // Urutan: nama diawali ketikan, lalu kata dalam nama diawali ketikan, lalu sisanya; di dalam kelompok tetap urut abjad.
+    const nilai = (x: (typeof indeks)[number]) => (x.nama.startsWith(q) ? 0 : x.nama.split(" ").some((w) => w.startsWith(kata[0])) ? 1 : 2);
+    return cocok.map((x, i) => ({ x, i, n: nilai(x) })).sort((a, b) => a.n - b.n || a.i - b.i).map((o) => o.x.s);
+  }, [indeks, teks, terpilih]);
 
-  useEffect(() => { setSorot(0); }, [teks]);
-
+  useEffect(() => { setAktif(0); }, [teks, terpilih]);
   useEffect(() => {
-    const klikLuar = (e: MouseEvent) => { if (kotak.current && !kotak.current.contains(e.target as Node)) setTerbuka(false); };
-    document.addEventListener("mousedown", klikLuar);
-    return () => document.removeEventListener("mousedown", klikLuar);
-  }, []);
-
+    // Wajib pilih dari daftar: pesan validasi bawaan browser muncul bila belum dipilih saat mengirim.
+    input.current?.setCustomValidity(terpilih ? "" : "Pilih siswa dari daftar.");
+  }, [terpilih]);
   useEffect(() => {
-    if (!terbuka) return;
-    (daftar.current?.children[sorot] as HTMLElement | undefined)?.scrollIntoView({ block: "nearest" });
-  }, [sorot, terbuka]);
+    if (!buka) return;
+    (daftar.current?.children[aktif] as HTMLElement | undefined)?.scrollIntoView({ block: "nearest" });
+  }, [aktif, buka]);
 
-  const label = (s: OpsiSiswa) => `${s.nama} (${s.rombel})`;
-  const pilih = (s: OpsiSiswa) => { setTerpilih(s); setTeks(label(s)); setTerbuka(false); };
-
-  const ubah = (v: string) => {
-    setTeks(v);
-    setTerbuka(true);
-    if (terpilih && v !== label(terpilih)) setTerpilih(null); // ketikan baru membatalkan pilihan lama
+  const pilih = (s: SiswaPilihan) => { setTerpilih(s); setTeks(`${s.nama} (${s.kelas})`); setBuka(false); };
+  const ubah = (v: string) => { setTeks(v); setTerpilih(null); setBuka(true); };
+  const tombol = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); setBuka(true); setAktif((a) => Math.min(a + 1, hasil.length - 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setAktif((a) => Math.max(a - 1, 0)); }
+    else if (e.key === "Enter" && buka && hasil[aktif]) { e.preventDefault(); pilih(hasil[aktif]); }
+    else if (e.key === "Escape") setBuka(false);
   };
 
-  const tombol = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "ArrowDown") { e.preventDefault(); setTerbuka(true); setSorot((i) => Math.min(i + 1, hasil.baris.length - 1)); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setSorot((i) => Math.max(i - 1, 0)); }
-    else if (e.key === "Enter" && terbuka) { e.preventDefault(); if (hasil.baris[sorot]) pilih(hasil.baris[sorot]); }
-    else if (e.key === "Escape") setTerbuka(false);
-  };
-
-  const idDaftar = "daftar-siswa";
   return (
-    <div ref={kotak} style={{ position: "relative" }}>
+    <div style={{ position: "relative" }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setBuka(false); }}>
+      <input type="hidden" name={name} value={terpilih?.id ?? ""} />
       <input
-        id="murid-cari"
-        type="text"
-        role="combobox"
-        aria-expanded={terbuka}
-        aria-controls={idDaftar}
-        aria-autocomplete="list"
-        autoComplete="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        enterKeyHint="done"
-        placeholder="Ketik nama atau kelas siswa…"
-        value={teks}
-        onChange={(e) => ubah(e.target.value)}
-        onFocus={(e) => { setTerbuka(true); e.currentTarget.select(); }}
-        onKeyDown={tombol}
-        style={style}
+        ref={input} id="murid" type="text" role="combobox" autoComplete="off" required
+        aria-expanded={buka} aria-controls="daftar-siswa" aria-autocomplete="list" aria-activedescendant={buka && hasil[aktif] ? `siswa-${hasil[aktif].id}` : undefined}
+        placeholder="Ketik nama siswa atau kelas…" value={teks}
+        onChange={(e) => ubah(e.target.value)} onFocus={() => setBuka(true)} onKeyDown={tombol}
+        style={{ width: "100%", padding: ".5rem", border: "1px solid var(--garis)", borderRadius: 6, font: "inherit" }}
       />
-      {/* Nilai yang dikirim; juga memberi validasi "wajib diisi" bawaan peramban bila belum memilih. */}
-      <input
-        name="murid"
-        value={terpilih?.id ?? ""}
-        onChange={() => {}}
-        required
-        tabIndex={-1}
-        aria-hidden="true"
-        onInvalid={(e) => (e.currentTarget as HTMLInputElement).setCustomValidity("Pilih siswa dari daftar.")}
-        onInput={(e) => (e.currentTarget as HTMLInputElement).setCustomValidity("")}
-        style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: 1, opacity: 0, pointerEvents: "none" }}
-      />
-      {terbuka && (
-        <ul
-          id={idDaftar}
-          ref={daftar}
-          role="listbox"
-          style={{ position: "absolute", zIndex: 20, left: 0, right: 0, top: "calc(100% + 4px)", maxHeight: "min(50vh, 320px)", overflowY: "auto", margin: 0, padding: 0, listStyle: "none", background: "var(--putih)", border: "1px solid var(--garis-tebal, var(--garis))", borderRadius: 8, boxShadow: "0 8px 20px -10px rgba(23,22,58,.4)" }}
-        >
-          {hasil.baris.length === 0 && <li style={{ padding: ".6rem .75rem", color: "var(--abu)" }}>Siswa tidak ditemukan.</li>}
-          {hasil.baris.map((s, i) => (
-            <li
-              key={s.id}
-              role="option"
-              aria-selected={terpilih?.id === s.id}
-              onMouseDown={(e) => { e.preventDefault(); pilih(s); }}
-              onMouseEnter={() => setSorot(i)}
-              style={{ padding: ".55rem .75rem", cursor: "pointer", background: i === sorot ? "#eeedf8" : "transparent", borderBottom: "1px solid var(--garis)" }}
-            >
-              {s.nama} <span style={{ color: "var(--abu)" }}>({s.rombel})</span>
-            </li>
-          ))}
-          {hasil.total > hasil.baris.length && (
-            <li style={{ padding: ".5rem .75rem", color: "var(--abu)", fontSize: ".85rem" }}>
-              Menampilkan {hasil.baris.length} dari {hasil.total} siswa — lanjutkan mengetik untuk mempersempit.
-            </li>
-          )}
-        </ul>
+      {terpilih && (
+        <button type="button" onClick={() => { setTerpilih(null); setTeks(""); setBuka(true); input.current?.focus(); }}
+          style={{ position: "absolute", right: 6, top: 6, border: 0, background: "transparent", cursor: "pointer", font: "inherit", color: "var(--ungu, #2a2570)" }}
+          aria-label="Ganti siswa">Ganti</button>
+      )}
+      {buka && (
+        <div style={{ position: "absolute", zIndex: 20, left: 0, right: 0, background: "var(--putih, #fff)", border: "1px solid var(--garis)", borderRadius: 6, marginTop: 2, boxShadow: "0 6px 18px rgba(0,0,0,.12)" }}>
+          <div style={{ padding: ".3rem .6rem", fontSize: ".8rem", color: "#666", borderBottom: "1px solid var(--garis)" }}>
+            {hasil.length === 0 ? "Tidak ada siswa yang cocok." : `${hasil.length.toLocaleString("id-ID")} dari ${siswa.length.toLocaleString("id-ID")} siswa`}
+          </div>
+          <ul id="daftar-siswa" ref={daftar} role="listbox" style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 280, overflowY: "auto" }}>
+            {hasil.map((s, i) => (
+              <li key={s.id} id={`siswa-${s.id}`} role="option" aria-selected={terpilih?.id === s.id}
+                onMouseDown={(e) => e.preventDefault()} onClick={() => pilih(s)} onMouseMove={() => setAktif(i)}
+                style={{ display: "flex", alignItems: "center", gap: ".6rem", padding: ".35rem .6rem", cursor: "pointer", background: i === aktif ? "#ececf8" : "transparent" }}>
+                <Avatar jenis="murid" id={s.master_murid_id} versi={s.foto_versi} nama={s.nama} ukuran={28} />
+                <span>{s.nama} <small style={{ color: "#666" }}>({s.kelas})</small></span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

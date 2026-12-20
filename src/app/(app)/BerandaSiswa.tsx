@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { bkServer } from "@/lib/supabase/server";
+import { PendampingSaya } from "./PendampingSaya";
 
 const S = Number(process.env.SCHOOL_ID ?? 1);
 
@@ -36,6 +38,7 @@ export async function BerandaSiswa({ nama }: { nama: string }) {
   return (
     <>
       <h1>Halo, {nama}</h1>
+      <Suspense fallback={null}><PendampingSaya muridId={m.id} /></Suspense>
       <div className="beranda-siswa">
         <section className={`kartu-poin ${band.k}`} aria-label="Poin pelanggaran">
           <div className="judul-kartu">Poin pelanggaranmu</div>

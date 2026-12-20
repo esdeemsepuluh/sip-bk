@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { bkServer } from "@/lib/supabase/server";
 
 export type Peran = "siswa" | "guru_bk" | "guru_wali" | "wali_kelas" | "kesiswaan" | "kepsek" | "admin";
@@ -68,6 +69,7 @@ export const MENU: Record<Peran, MenuItem[]> = {
   ],
   admin: [
     { href: "/sinkron", label: "Sinkron data induk", tahap: 1 },
+    { href: "/foto-admin", label: "Foto pengguna", tahap: 1 },
     { href: "/akun-guru", label: "Persetujuan akun guru", tahap: 1 },
     { href: "/pengaturan-surat", label: "Pengaturan surat", tahap: 1 },
     { href: "/akun-siswa", label: "Akun siswa", tahap: 1 },
@@ -78,14 +80,15 @@ export const MENU: Record<Peran, MenuItem[]> = {
   ],
 };
 
-export async function ambilSesi() {
+// cache() React: layout, halaman, dan aksi dalam SATU permintaan berbagi hasil ini (tanpa getUser dan query peran berulang).
+export const ambilSesi = cache(async () => {
   const sb = await bkServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return null;
   const { data } = await sb.from("peran_pengguna").select("peran,nama").eq("user_id", user.id).eq("aktif", true);
   const peran = (data ?? []).map((r) => r.peran as Peran);
   return { user, peran, nama: (data?.[0]?.nama as string | undefined) ?? user.email ?? "Pengguna" };
-}
+});
 
 export function menuGabungan(peran: Peran[]): MenuItem[] {
   const seen = new Set<string>();

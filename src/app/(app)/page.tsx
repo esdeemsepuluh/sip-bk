@@ -1,14 +1,16 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ambilSesi, modeAktif, NAMA_MODE } from "@/lib/peran";
 import { BerandaSiswa } from "./BerandaSiswa";
 import { Ikon } from "./Ikon";
+import { Rangka } from "../Rangka";
 
 export default async function Beranda() {
   const sesi = (await ambilSesi())!;
   const { mode, menu } = await modeAktif(sesi.peran);
   if (mode === "siswa") {
     return (<>
-      <BerandaSiswa nama={sesi.nama} />
+      <Suspense fallback={<Rangka />}><BerandaSiswa nama={sesi.nama} /></Suspense>
       <h2 style={{ marginTop: "2rem" }}>Menu</h2>
       <ul className="daftar-modul">
         {menu.map((m) => (
