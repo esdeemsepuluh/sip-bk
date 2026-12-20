@@ -2,7 +2,6 @@ import { notFound, redirect } from "next/navigation";
 import { ambilSesi } from "@/lib/peran";
 import { bkServer } from "@/lib/supabase/server";
 import { bkAdmin } from "@/lib/supabase/admin";
-import { Avatar } from "@/app/Avatar";
 import { KATEGORI, STATUS_SISWA, type Kategori } from "@/lib/layanan";
 import { balas, simpanKeputusan, ubahJalur, simpanCatatan, bagikanRingkasan } from "./actions";
 
@@ -16,7 +15,7 @@ export default async function BukaPercakapan({ params, searchParams }: { params:
   const { ok, e } = await searchParams;
   const sb = await bkServer();
   const [{ data: t }, { data: pesan }, { data: catatan }] = await Promise.all([
-    sb.from("tiket_konsultasi").select("*,murid:murid_id(nama,nisn,master_murid_id,foto_versi,rombel:rombel_id(nama))").eq("id", Number(id)).maybeSingle(),
+    sb.from("tiket_konsultasi").select("*,murid:murid_id(nama,nisn,rombel:rombel_id(nama))").eq("id", Number(id)).maybeSingle(),
     sb.from("pesan_tiket").select("id,pengirim,isi,dibuat_pada").eq("tiket_id", Number(id)).order("id").limit(500),
     sb.from("catatan_bk").select("id,identifikasi,tindakan,tindak_lanjut,isi_rahasia,dibuat_pada,dibuat_oleh").eq("tiket_id", Number(id)).order("id").limit(100),
   ]);
@@ -42,7 +41,7 @@ export default async function BukaPercakapan({ params, searchParams }: { params:
 
   return (
     <>
-      <h1 style={{ display: "flex", alignItems: "center", gap: ".6rem" }}><Avatar jenis="murid" id={m?.master_murid_id} versi={m?.foto_versi} nama={m?.nama ?? ""} ukuran={56} /><span>{m?.nama} <small style={{ fontWeight: 400, fontSize: "1rem" }}>· {m?.rombel?.nama}</small></span></h1>
+      <h1>{m?.nama} <small style={{ fontWeight: 400, fontSize: "1rem" }}>· {m?.rombel?.nama}</small></h1>
       <p>
         {merah ? <span className="lencana merah">PRIORITAS (MERAH)</span> : <span className="lencana kuning">Biasa</span>}
         <span className="lencana">{KATEGORI[t!.kategori as Kategori]?.label}</span>

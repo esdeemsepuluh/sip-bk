@@ -11,7 +11,6 @@ type Opsi = { nilai: string; label: string };
 type Props = {
   menu: Menu[];
   nama: string;
-  fotoUrl?: string | null;
   modeAktif: string;
   opsiMode: Opsi[];
   belumDibaca: number;
@@ -22,7 +21,7 @@ type Props = {
 
 const garisIkon = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-export function Kerangka({ menu, nama, fotoUrl, modeAktif, opsiMode, belumDibaca, gantiMode, keluar, children }: Props) {
+export function Kerangka({ menu, nama, modeAktif, opsiMode, belumDibaca, gantiMode, keluar, children }: Props) {
   const lokasi = usePathname();
   const [buka, setBuka] = useState(false);
   const [akun, setAkun] = useState(false);
@@ -108,7 +107,7 @@ export function Kerangka({ menu, nama, fotoUrl, modeAktif, opsiMode, belumDibaca
             </div>
           )}
           <button type="button" className="akun-tombol" onClick={() => setAkun((v) => !v)} aria-expanded={akun} aria-label={`Akun ${nama}, peran ${labelMode}`}>
-            {fotoUrl ? <img className="avatar" src={fotoUrl} alt="" width={36} height={36} style={{ objectFit: "cover" }} /> : <span className="avatar" aria-hidden="true">{awal}</span>}
+            <span className="avatar" aria-hidden="true">{awal}</span>
             <span className="akun-nama"><strong>{nama}</strong><small>{labelMode}</small></span>
             <svg className={`panah${akun ? " naik" : ""}`} width="18" height="18" viewBox="0 0 24 24" {...garisIkon} aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
           </button>

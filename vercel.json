@@ -1,0 +1,5 @@
+{
+  "crons": [
+    { "path": "/api/sinkron-kehadiran", "schedule": "30 4 * * 1-6" }
+  ]
+}

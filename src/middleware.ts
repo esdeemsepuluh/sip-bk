@@ -18,11 +18,11 @@ export async function middleware(req: NextRequest) {
     }
   );
   const { data: { user } } = await sb.auth.getUser();
-  if (!user && !req.nextUrl.pathname.startsWith("/login") && !req.nextUrl.pathname.startsWith("/masuk-siswa") && !req.nextUrl.pathname.startsWith("/verifikasi")) {
+  if (!user && !req.nextUrl.pathname.startsWith("/login") && !req.nextUrl.pathname.startsWith("/masuk-siswa") && !req.nextUrl.pathname.startsWith("/verifikasi") && !req.nextUrl.pathname.startsWith("/api/sinkron-kehadiran")) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
   return res;
 }
 
 // Logo, ikon, dan manifest harus bisa dimuat tanpa login (halaman masuk memakainya).
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|brand/|manifest.webmanifest).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|manifest.webmanifest).*)"] };

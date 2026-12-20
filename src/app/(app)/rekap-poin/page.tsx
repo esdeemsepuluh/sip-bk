@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { ambilSesi } from "@/lib/peran";
 import { bkServer } from "@/lib/supabase/server";
-import { Avatar } from "@/app/Avatar";
 
 const S = Number(process.env.SCHOOL_ID ?? 1);
 
@@ -31,9 +30,9 @@ export default async function RekapPoin({ searchParams }: { searchParams: Promis
       if (ids.size) { const { data } = await sb.from("rombel").select("id,nama").in("id", [...ids]).order("nama"); daftarRombel = data ?? []; }
     }
     const pilih = Number(rombel) || daftarRombel[0]?.id;
-    if (pilih) { const { data } = await sb.from("murid").select("id,nama,master_murid_id,foto_versi").eq("rombel_id", pilih).eq("status", "aktif").order("nama").limit(200); siswa = data ?? []; }
+    if (pilih) { const { data } = await sb.from("murid").select("id,nama").eq("rombel_id", pilih).eq("status", "aktif").order("nama").limit(200); siswa = data ?? []; }
   } else {
-    const { data } = await sb.from("guru_wali_murid").select("murid:murid_id(id,nama,master_murid_id,foto_versi,rombel:rombel_id(nama))").limit(200);
+    const { data } = await sb.from("guru_wali_murid").select("murid:murid_id(id,nama,rombel:rombel_id(nama))").limit(200);
     siswa = (data ?? []).map((x: any) => ({ ...x.murid, rombel: x.murid?.rombel?.nama })).filter((x: any) => x.id).sort((a: any, b: any) => a.nama.localeCompare(b.nama));
   }
 
@@ -65,7 +64,7 @@ export default async function RekapPoin({ searchParams }: { searchParams: Promis
           {baris.length === 0 && <tr><td colSpan={4}>Tidak ada data.</td></tr>}
           {baris.map((b) => (
             <tr key={b.id}>
-              <td><div style={{ display: "flex", alignItems: "center", gap: ".6rem" }}><Avatar jenis="murid" id={b.master_murid_id} versi={b.foto_versi} nama={b.nama} ukuran={32} /><span>{b.nama}</span></div></td>{!perRombel && <td>{b.rombel}</td>}
+              <td>{b.nama}</td>{!perRombel && <td>{b.rombel}</td>}
               <td><strong style={{ color: b.poin >= 75 ? "var(--merah)" : b.poin >= 50 ? "var(--kuning)" : undefined }}>{b.poin}</strong></td>
               <td>{b.sanksi ? `${b.sanksi.tahap.nama_tahap} (${b.sanksi.status})` : "-"}</td>
             </tr>

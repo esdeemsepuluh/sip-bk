@@ -1,6 +1,5 @@
 import { loginGuru, loginSiswa } from "./actions";
 import { InputSandi } from "../InputSandi";
-import { TombolKirim } from "../TombolKirim";
 
 // mode "siswa": hanya formulir siswa (tanpa tab). "guru": hanya formulir guru (halaman /staf). "campur": dua tab.
 export type ModeMasuk = "siswa" | "guru" | "campur";
@@ -37,7 +36,7 @@ export async function FormMasuk({ mode, sebagai, e }: { mode: ModeMasuk; sebagai
               <div className="bidang"><label htmlFor="sandi">Kata sandi</label>
                 <InputSandi id="sandi" name="sandi" autoComplete="current-password" />
                 <small>Masuk pertama kali dengan kata sandi awal dari wali kelas, lalu kamu akan diminta menggantinya. Akun yang sama dipakai di SIMGUWA dan SIMEKS.</small></div>
-              <TombolKirim memproses="Sedang masuk…">Masuk</TombolKirim>
+              <button className="tombol" type="submit">Masuk</button>
             </form>
           ) : (
             <form action={loginGuru}>
@@ -46,7 +45,7 @@ export async function FormMasuk({ mode, sebagai, e }: { mode: ModeMasuk; sebagai
               <div className="bidang"><label htmlFor="sandi">Kata sandi</label>
                 <InputSandi id="sandi" name="sandi" autoComplete="current-password" />
                 <small>Sama dengan akun di aplikasi Data Induk.</small></div>
-              <TombolKirim memproses="Sedang masuk…">Masuk</TombolKirim>
+              <button className="tombol" type="submit">Masuk</button>
             </form>
           )}
         </div>

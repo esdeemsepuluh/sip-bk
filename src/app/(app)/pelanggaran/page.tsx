@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { ambilSesi } from "@/lib/peran";
 import { bkServer } from "@/lib/supabase/server";
-import { Avatar } from "@/app/Avatar";
 import { catatPelanggaran } from "./actions";
 
 const S = Number(process.env.SCHOOL_ID ?? 1);
@@ -42,10 +41,10 @@ export default async function Pelanggaran({ searchParams }: { searchParams: Prom
   const rombelId = Number(rombel) || daftarRombel[0]?.id;
 
   const [{ data: siswa }, { data: jenis }, { data: terbaru }] = await Promise.all([
-    rombelId ? sb.from("murid").select("id,nama,nisn,master_murid_id,foto_versi").eq("rombel_id", rombelId).eq("status", "aktif").order("nama").limit(200) : Promise.resolve({ data: [] as any[] }),
+    rombelId ? sb.from("murid").select("id,nama,nisn").eq("rombel_id", rombelId).eq("status", "aktif").order("nama").limit(200) : Promise.resolve({ data: [] as any[] }),
     (() => { let q = sb.from("tata_tertib").select("id,kode,kategori,uraian,poin").eq("school_id", S).eq("aktif", true).order("kategori").order("urutan");
              return hanyaWali ? q.eq("boleh_wali_kelas", true) : q; })(),
-    sb.from("pelanggaran_murid").select("id,tanggal,poin,status,murid:murid_id(nama,master_murid_id,foto_versi),tt:tata_tertib_id(kode,uraian)").order("id", { ascending: false }).limit(30),
+    sb.from("pelanggaran_murid").select("id,tanggal,poin,status,murid:murid_id(nama),tt:tata_tertib_id(kode,uraian)").order("id", { ascending: false }).limit(30),
   ]);
   const perKategori = new Map<string, any[]>();
   (jenis ?? []).forEach((j: any) => perKategori.set(j.kategori, [...(perKategori.get(j.kategori) ?? []), j]));
@@ -74,7 +73,7 @@ export default async function Pelanggaran({ searchParams }: { searchParams: Prom
               <legend>Siswa ({(siswa ?? []).length})</legend>
               <div style={{ columns: "220px", fontSize: ".92rem" }}>
                 {(siswa ?? []).map((s: any) => (
-                  <label key={s.id} style={{ display: "flex", alignItems: "center", gap: ".5rem", marginBottom: ".3rem" }}><input type="checkbox" name="murid" value={s.id} /><Avatar jenis="murid" id={s.master_murid_id} versi={s.foto_versi} nama={s.nama} ukuran={32} /><span>{s.nama}</span></label>
+                  <label key={s.id} style={{ display: "block" }}><input type="checkbox" name="murid" value={s.id} /> {s.nama}</label>
                 ))}
               </div>
             </fieldset>
@@ -104,7 +103,7 @@ export default async function Pelanggaran({ searchParams }: { searchParams: Prom
         <tbody>
           {(terbaru ?? []).length === 0 && <tr><td colSpan={5}>Belum ada.</td></tr>}
           {(terbaru ?? []).map((p: any) => (
-            <tr key={p.id}><td>{p.tanggal}</td><td><div style={{ display: "flex", alignItems: "center", gap: ".6rem" }}><Avatar jenis="murid" id={p.murid?.master_murid_id} versi={p.murid?.foto_versi} nama={p.murid?.nama ?? ""} ukuran={28} /><span>{p.murid?.nama}</span></div></td><td>{p.tt?.kode} · {p.tt?.uraian}</td><td>{p.poin}</td><td>{p.status}</td></tr>
+            <tr key={p.id}><td>{p.tanggal}</td><td>{p.murid?.nama}</td><td>{p.tt?.kode} · {p.tt?.uraian}</td><td>{p.poin}</td><td>{p.status}</td></tr>
           ))}
         </tbody>
       </table>

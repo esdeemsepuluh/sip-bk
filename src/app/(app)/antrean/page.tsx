@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ambilSesi } from "@/lib/peran";
 import { bkServer } from "@/lib/supabase/server";
-import { Avatar } from "@/app/Avatar";
 import { KATEGORI, lama, type Kategori } from "@/lib/layanan";
 
 const TAB = { buka: ["baru", "diproses"], menunggu: ["menunggu_siswa"], selesai: ["selesai"] } as const;
@@ -15,7 +14,7 @@ export default async function Antrean({ searchParams }: { searchParams: Promise<
   const sb = await bkServer();
 
   const [{ data }, ...jml] = await Promise.all([
-    sb.from("tiket_konsultasi").select("id,kategori,status,jalur,ringkasan,terakhir_dari,diperbarui_pada,murid:murid_id(nama,master_murid_id,foto_versi,rombel:rombel_id(nama))")
+    sb.from("tiket_konsultasi").select("id,kategori,status,jalur,ringkasan,terakhir_dari,diperbarui_pada,murid:murid_id(nama,rombel:rombel_id(nama))")
       .in("status", [...TAB[tab]]).order("diperbarui_pada", { ascending: tab === "selesai" ? false : true }).limit(200),
     ...(Object.keys(TAB) as (keyof typeof TAB)[]).map((k) => sb.from("tiket_konsultasi").select("id", { count: "exact", head: true }).in("status", [...TAB[k]])),
   ]);
@@ -38,7 +37,7 @@ export default async function Antrean({ searchParams }: { searchParams: Promise<
           {baris.map((r: any) => (
             <tr key={r.id} className={r.jalur === "merah" && r.status !== "selesai" ? "baris-merah" : undefined}>
               <td>{r.jalur === "merah" ? <span className="lencana merah">MERAH</span> : <span className="lencana kuning">Biasa</span>}</td>
-              <td><div style={{ display: "flex", alignItems: "center", gap: ".6rem" }}><Avatar jenis="murid" id={r.murid?.master_murid_id} versi={r.murid?.foto_versi} nama={r.murid?.nama ?? ""} ukuran={40} /><div>{r.murid?.nama}<br /><small>{r.murid?.rombel?.nama}</small></div></div></td>
+              <td>{r.murid?.nama}<br /><small>{r.murid?.rombel?.nama}</small></td>
               <td><strong>{KATEGORI[r.kategori as Kategori]?.label}</strong><br /><small>{r.ringkasan}</small></td>
               <td>{lama(r.diperbarui_pada)}{tab === "buka" && r.terakhir_dari === "siswa" ? <><br /><small>belum dibalas</small></> : null}</td>
               <td><Link href={`/antrean/${r.id}`}>Buka</Link></td>

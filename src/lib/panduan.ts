@@ -10,6 +10,7 @@ export const PANDUAN: Record<Mode, Panduan> = {
     ringkas: "SIP-BK adalah tempat kamu berkonsultasi dengan guru BK, melihat poin tata tertib, dan mengisi asesmen. Isi percakapan hanya dibaca guru BK yang bertugas.",
     menu: [
       ["Konsultasi saya", "Tulis pesan ke guru BK dan baca balasannya."],
+      ["Kehadiran", "Di Beranda, lihat persentase hadir dan jumlah sakit, izin, tanpa keterangan, serta terlambat. Pilih Semester ini atau T.A. ini."],
       ["Poin dan tata tertib", "Lihat poin pelanggaranmu, tahap sanksi yang sedang berlaku, dan ajukan keberatan bila ada yang keliru."],
       ["Asesmen saya", "Isi asesmen yang diminta guru BK."],
       ["Daftar tata tertib", "Baca jenis pelanggaran dan poinnya."],
@@ -93,6 +94,7 @@ export const PANDUAN: Record<Mode, Panduan> = {
       ["Sinkron data induk", "Tarik data siswa dan guru dari Data Induk."],
       ["Persetujuan akun guru", "Setujui guru yang sudah masuk dengan akun Data Induk dan menunggu persetujuan."],
       ["Akun siswa", "Lihat laporan kelengkapan, buat akun siswa, dan unduh CSV kata sandi awal per rombel untuk wali kelas."],
+      ["Kehadiran", "Atur awal tahun ajaran dan semester, lalu impor presensi dari CSV agar kartu kehadiran siswa terisi (Semester ini dan T.A. ini)."],
       ["Pengaturan peran", "Atur peran tiap pengguna."],
       ["Penugasan guru BK", "Tentukan guru BK dan siswa binaannya."],
       ["Pengaturan surat", "Kop dan data penandatangan surat."],
