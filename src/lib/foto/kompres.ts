@@ -1,13 +1,13 @@
 "use client";
 /**
  * Kompres foto di BROWSER sebelum dikirim. Menghasilkan dua berkas:
- *  - foto  : 400x400 WebP (target <= 60 KB)  -> halaman profil/detail
- *  - thumb : 128x128 WebP (target <= 12 KB)  -> daftar dan avatar
+ *  - foto  : 256x256 WebP (target <= 30 KB)  -> halaman profil/detail
+ *  - thumb : 96x96 WebP (target <= 6 KB)  -> daftar dan avatar
  * Potongan persegi dibuat agak ke ATAS (wajah biasanya di bagian atas foto berdiri),
  * dan bisa digeser lewat opsi `geser` (0 = paling atas, 1 = paling bawah, default 0.25).
  */
-const SISI_FOTO = 400, SISI_THUMB = 128;
-const MAKS_FOTO = 60 * 1024, MAKS_THUMB = 12 * 1024;
+const SISI_FOTO = 256, SISI_THUMB = 96;
+const MAKS_FOTO = 30 * 1024, MAKS_THUMB = 6 * 1024;
 
 const keBlob = (c: HTMLCanvasElement, tipe: string, mutu: number) =>
   new Promise<Blob | null>((res) => c.toBlob(res, tipe, mutu));
@@ -22,9 +22,9 @@ async function gambarKeBlob(bmp: ImageBitmap, sx: number, sy: number, sisiAsal: 
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(bmp, sx, sy, sisiAsal, sisiAsal, 0, 0, s, s);
   let tipe = "image/webp";
-  let blob = await keBlob(c, tipe, 0.8);
-  if (!blob || blob.type !== "image/webp") { tipe = "image/jpeg"; blob = await keBlob(c, tipe, 0.8); }
-  for (let m = 0.7; blob && blob.size > maks && m >= 0.3; m -= 0.1) blob = await keBlob(c, tipe, m);
+  let blob = await keBlob(c, tipe, 0.75);
+  if (!blob || blob.type !== "image/webp") { tipe = "image/jpeg"; blob = await keBlob(c, tipe, 0.75); }
+  for (let m = 0.65; blob && blob.size > maks && m >= 0.3; m -= 0.1) blob = await keBlob(c, tipe, m);
   if (!blob) throw new Error("Gagal mengompres foto.");
   return blob;
 }
