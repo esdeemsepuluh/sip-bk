@@ -25,8 +25,9 @@ export default async function BukaPercakapan({ params, searchParams }: { params:
   await bkAdmin().from("audit_log").insert({ school_id: S, user_id: sesi.user.id, aksi: "buka percakapan konsultasi", tabel: "tiket_konsultasi", rekaman_id: String(t!.id) });
 
   const ids = [...new Set((pesan ?? []).map((p: any) => p.pengirim))].filter((u) => u !== sesi.user.id);
-  const { data: gr } = ids.length ? await sb.from("guru").select("user_id,nama").in("user_id", ids) : { data: [] as any[] };
+  const { data: gr } = ids.length ? await sb.from("guru").select("user_id,nama,master_guru_id,foto_versi").in("user_id", ids) : { data: [] as any[] };
   const namaGuru = new Map((gr ?? []).map((g: any) => [g.user_id, g.nama]));
+  const fotoGuru = new Map((gr ?? []).map((g: any) => [g.user_id, g]));
   const m: any = (t as any).murid;
   const adm = bkAdmin();
   const { data: mr } = await adm.from("murid").select("id,rombel_id").eq("id", t!.murid_id).maybeSingle();
@@ -69,7 +70,7 @@ export default async function BukaPercakapan({ params, searchParams }: { params:
           const dariGuru = namaGuru.has(p.pengirim) || p.pengirim === sesi.user.id;
           return (
             <div key={p.id} className={dariGuru ? "gelembung saya" : "gelembung guru"}>
-              <small>{dariGuru ? (p.pengirim === sesi.user.id ? "Anda" : namaGuru.get(p.pengirim)) : m?.nama} · {waktu(p.dibuat_pada)}</small>
+              <small>{dariGuru ? (p.pengirim === sesi.user.id ? null : <Avatar sebaris jenis="guru" id={fotoGuru.get(p.pengirim)?.master_guru_id} versi={fotoGuru.get(p.pengirim)?.foto_versi} nama={namaGuru.get(p.pengirim) ?? ""} ukuran={22} />) : <Avatar sebaris jenis="murid" id={m?.master_murid_id} versi={m?.foto_versi} nama={m?.nama ?? ""} ukuran={22} />}{dariGuru ? (p.pengirim === sesi.user.id ? "Anda" : namaGuru.get(p.pengirim)) : m?.nama} · {waktu(p.dibuat_pada)}</small>
               <div style={{ whiteSpace: "pre-wrap" }}>{p.isi}</div>
             </div>
           );

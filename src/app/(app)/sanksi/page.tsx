@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { ambilSesi } from "@/lib/peran";
 import { bkServer } from "@/lib/supabase/server";
+import { Avatar } from "@/app/Avatar";
 import { ubahSanksi, putusKeberatan } from "./actions";
 
 export default async function Sanksi({ searchParams }: { searchParams: Promise<{ ok?: string; e?: string }> }) {
@@ -9,9 +10,9 @@ export default async function Sanksi({ searchParams }: { searchParams: Promise<{
   const { ok, e } = await searchParams;
   const sb = await bkServer();
   const [{ data: sanksi }, { data: keberatan }] = await Promise.all([
-    sb.from("sanksi_murid").select("id,status,poin_saat_dicapai,dicapai_pada,catatan,murid:murid_id(nama,rombel:rombel_id(nama)),tahap:tahap_id(nama_tahap,tindakan,perlu_keputusan_manusia)")
+    sb.from("sanksi_murid").select("id,status,poin_saat_dicapai,dicapai_pada,catatan,murid:murid_id(nama,master_murid_id,foto_versi,rombel:rombel_id(nama)),tahap:tahap_id(nama_tahap,tindakan,perlu_keputusan_manusia)")
       .in("status", ["menunggu", "diproses"]).order("dicapai_pada").limit(200),
-    sb.from("pelanggaran_murid").select("id,tanggal,poin,alasan_keberatan,murid:murid_id(nama),tt:tata_tertib_id(kode,uraian)").eq("status", "ditinjau").order("id").limit(100),
+    sb.from("pelanggaran_murid").select("id,tanggal,poin,alasan_keberatan,murid:murid_id(nama,master_murid_id,foto_versi),tt:tata_tertib_id(kode,uraian)").eq("status", "ditinjau").order("id").limit(100),
   ]);
   return (
     <>
@@ -27,7 +28,7 @@ export default async function Sanksi({ searchParams }: { searchParams: Promise<{
           {(sanksi ?? []).length === 0 && <tr><td colSpan={4}>Tidak ada.</td></tr>}
           {(sanksi ?? []).map((s: any) => (
             <tr key={s.id}>
-              <td>{s.murid?.nama}<br /><small>{s.murid?.rombel?.nama}</small></td>
+              <td><Avatar sebaris jenis="murid" id={s.murid?.master_murid_id} versi={s.murid?.foto_versi} nama={s.murid?.nama ?? ""} ukuran={28} />{s.murid?.nama}<br /><small>{s.murid?.rombel?.nama}</small></td>
               <td><strong>{s.tahap?.nama_tahap}</strong> ({s.status})<br /><small>{s.tahap?.tindakan}</small>
                 {s.tahap?.perlu_keputusan_manusia && <><br /><small style={{ color: "var(--merah)" }}>Keputusan akhir oleh kepala sekolah bersama kesiswaan dan guru BK.</small></>}</td>
               <td>{s.poin_saat_dicapai}</td>
@@ -55,7 +56,7 @@ export default async function Sanksi({ searchParams }: { searchParams: Promise<{
           {(keberatan ?? []).length === 0 && <tr><td colSpan={4}>Tidak ada.</td></tr>}
           {(keberatan ?? []).map((k: any) => (
             <tr key={k.id}>
-              <td>{k.murid?.nama}</td><td>{k.tt?.kode} · {k.tt?.uraian} ({k.poin} poin, {k.tanggal})</td><td>{k.alasan_keberatan}</td>
+              <td><Avatar sebaris jenis="murid" id={k.murid?.master_murid_id} versi={k.murid?.foto_versi} nama={k.murid?.nama ?? ""} ukuran={24} />{k.murid?.nama}</td><td>{k.tt?.kode} · {k.tt?.uraian} ({k.poin} poin, {k.tanggal})</td><td>{k.alasan_keberatan}</td>
               <td>
                 <form action={putusKeberatan}>
                   <input type="hidden" name="id" value={k.id} />

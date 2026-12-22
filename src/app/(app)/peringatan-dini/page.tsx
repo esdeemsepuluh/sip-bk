@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { ambilSesi } from "@/lib/peran";
 import { bkServer } from "@/lib/supabase/server";
+import { Avatar } from "@/app/Avatar";
+import { petaFotoMurid } from "@/lib/foto/peta";
 import { semua } from "@/lib/sync/master";
 import { nilaiDini, type BarisDini } from "@/lib/dini";
 import { tandaiDijangkau } from "./actions";
@@ -25,6 +27,7 @@ export default async function PeringatanDini({ searchParams }: { searchParams: P
     .sort((a, b) => b.skor - a.skor);
   const tampil = nilai.filter((x) => !x.disembunyi);
   const tertunda = nilai.length - tampil.length;
+  const fotoMurid = await petaFotoMurid(sb, tampil.map((x) => x.b.murid_id as number));
   const tgl = (d: string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" });
 
   return (
@@ -50,7 +53,7 @@ export default async function PeringatanDini({ searchParams }: { searchParams: P
           {tampil.length === 0 && <tr><td colSpan={3}>Tidak ada indikasi yang perlu dijangkau saat ini.</td></tr>}
           {tampil.map(({ b, alasan, tingkat }) => (
             <tr key={b.murid_id}>
-              <td>{b.nama}<br /><small>{namaRombel.get(b.rombel_id as number)}</small><br />
+              <td><Avatar sebaris jenis="murid" id={fotoMurid.get(b.murid_id as number)?.master_murid_id} versi={fotoMurid.get(b.murid_id as number)?.foto_versi} nama={b.nama} ukuran={28} />{b.nama}<br /><small>{namaRombel.get(b.rombel_id as number)}</small><br />
                 <small>Poin pelanggaran: <strong>{b.poin}</strong></small><br />
                 <span className={tingkat === "tinggi" ? "lencana merah" : tingkat === "sedang" ? "lencana kuning" : "lencana"}>{tingkat}</span></td>
               <td><ul style={{ margin: 0, paddingLeft: "1.1rem" }}>{alasan.map((a, i) => <li key={i}>{a}</li>)}</ul>

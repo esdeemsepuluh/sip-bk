@@ -1,10 +1,11 @@
 import { urlFoto, inisial, type JenisFoto } from "@/lib/foto/url";
 
 // Foto bulat kecil (thumbnail) atau inisial bila belum ada foto. Aman dipakai di server maupun client component.
-export function Avatar({ jenis, id, versi, nama, ukuran = 40 }: {
-  jenis: JenisFoto; id?: string | null; versi?: number | null; nama: string; ukuran?: number;
+export function Avatar({ jenis, id, versi, nama, ukuran = 40, sebaris = false }: {
+  jenis: JenisFoto; id?: string | null; versi?: number | null; nama: string; ukuran?: number; sebaris?: boolean;
 }) {
-  const gaya = { width: ukuran, height: ukuran, borderRadius: "50%", flex: "none" } as const;
+  // sebaris: dipakai di tengah teks (di samping nama), sejajar dengan huruf.
+  const gaya = { width: ukuran, height: ukuran, borderRadius: "50%", flex: "none", ...(sebaris ? { verticalAlign: "middle", marginRight: ".45rem" } : {}) } as const;
   if (id && versi && versi > 0)
     return <img src={urlFoto(jenis, id, versi, "thumb")} alt="" width={ukuran} height={ukuran} loading="lazy" decoding="async"
       style={{ ...gaya, objectFit: "cover", background: "#e9e8f5" }} />;

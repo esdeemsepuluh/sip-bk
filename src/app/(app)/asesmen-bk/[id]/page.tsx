@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ambilSesi } from "@/lib/peran";
 import { bkServer } from "@/lib/supabase/server";
+import { Avatar } from "@/app/Avatar";
 import { bkAdmin } from "@/lib/supabase/admin";
 import { menonjol, ringkasSkor, type Instrumen } from "@/lib/asesmen";
 
@@ -16,7 +17,7 @@ export default async function HasilKelas({ params }: { params: Promise<{ id: str
   if (!p) notFound();
   const ins = (p as any).instrumen as Instrumen;
   const [{ data: hasil }, { data: murid }] = await Promise.all([
-    sb.from("asesmen_hasil").select("id,murid_id,skor,ada_risiko,selesai_pada,murid:murid_id(nama)").eq("penugasan_id", p!.id).order("id").limit(300),
+    sb.from("asesmen_hasil").select("id,murid_id,skor,ada_risiko,selesai_pada,murid:murid_id(nama,master_murid_id,foto_versi)").eq("penugasan_id", p!.id).order("id").limit(300),
     sb.from("murid").select("id,nama").eq("rombel_id", p!.rombel_id).eq("status", "aktif").order("nama").limit(300),
   ]);
   await bkAdmin().from("audit_log").insert({ school_id: S, user_id: sesi.user.id, aksi: "buka hasil asesmen kelas", tabel: "asesmen_penugasan", rekaman_id: String(p!.id) });
@@ -54,7 +55,7 @@ export default async function HasilKelas({ params }: { params: Promise<{ id: str
           {baris.length === 0 && <tr><td colSpan={2 + ins.dimensi.length}>Belum ada yang mengisi.</td></tr>}
           {baris.map(({ h, r, top }: any) => (
             <tr key={h.id} className={h.ada_risiko ? "baris-merah" : undefined}>
-              <td>{h.murid?.nama}{h.ada_risiko && <> <span className="lencana merah">PERLU PERHATIAN</span></>}</td>
+              <td><Avatar sebaris jenis="murid" id={h.murid?.master_murid_id} versi={h.murid?.foto_versi} nama={h.murid?.nama ?? ""} ukuran={28} />{h.murid?.nama}{h.ada_risiko && <> <span className="lencana merah">PERLU PERHATIAN</span></>}</td>
               <td>{top.length ? top.map((t: any) => t.nama).join(", ") : "-"}</td>
               {ins.dimensi.map((d) => <td key={d.kode}>{(r.find((x: any) => x.kode === d.kode)?.rata ?? 0).toFixed(1)}</td>)}
             </tr>

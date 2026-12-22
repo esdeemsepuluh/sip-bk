@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ambilSesi } from "@/lib/peran";
 import { bkServer } from "@/lib/supabase/server";
+import { Avatar } from "@/app/Avatar";
 import { JENIS_LAYANAN } from "@/lib/layanan";
 import { simpanJurnal } from "./actions";
 import { CentangSemua } from "./CentangSemua";
@@ -25,10 +26,10 @@ export default async function JurnalLayanan({ searchParams }: { searchParams: Pr
   const rid = [...new Set((pn ?? []).map((x: any) => x.rombel_id))];
   const { data: rb } = rid.length ? await sb.from("rombel").select("id,nama").in("id", rid).order("nama") : { data: [] as any[] };
   const pilih = Number(rombel) || rb?.[0]?.id;
-  const { data: siswa } = pilih ? await sb.from("murid").select("id,nama").eq("rombel_id", pilih).eq("status", "aktif").order("nama").limit(200) : { data: [] as any[] };
+  const { data: siswa } = pilih ? await sb.from("murid").select("id,nama,master_murid_id,foto_versi").eq("rombel_id", pilih).eq("status", "aktif").order("nama").limit(200) : { data: [] as any[] };
 
   const { data } = await sb.from("catatan_bk")
-    .select("id,tiket_id,murid_id,jenis_layanan,tanggal_layanan,durasi_menit,identifikasi,tindakan,tindak_lanjut,murid:murid_id(nama,rombel:rombel_id(nama))")
+    .select("id,tiket_id,murid_id,jenis_layanan,tanggal_layanan,durasi_menit,identifikasi,tindakan,tindak_lanjut,murid:murid_id(nama,master_murid_id,foto_versi,rombel:rombel_id(nama))")
     .gte("tanggal_layanan", awal).lt("tanggal_layanan", akhir).order("tanggal_layanan", { ascending: false }).order("id", { ascending: false }).limit(500);
   const baris = data ?? [];
   const perJenis = new Map<string, number>();
@@ -60,7 +61,7 @@ export default async function JurnalLayanan({ searchParams }: { searchParams: Pr
                 <legend>Siswa yang dilayani ({(siswa ?? []).length})</legend>
                 <CentangSemua target="murid" />
                 <div style={{ columns: "220px", fontSize: ".92rem" }}>
-                  {(siswa ?? []).map((s: any) => <label key={s.id} style={{ display: "block" }}><input type="checkbox" name="murid" value={s.id} /> {s.nama}</label>)}
+                  {(siswa ?? []).map((s: any) => <label key={s.id} style={{ display: "flex", alignItems: "center", gap: ".5rem", marginBottom: ".3rem" }}><input type="checkbox" name="murid" value={s.id} /><Avatar jenis="murid" id={s.master_murid_id} versi={s.foto_versi} nama={s.nama} ukuran={32} /><span>{s.nama}</span></label>)}
                 </div>
               </fieldset>
               <div className="baris" style={{ marginBottom: ".8rem" }}>
@@ -96,7 +97,7 @@ export default async function JurnalLayanan({ searchParams }: { searchParams: Pr
           {baris.length === 0 && <tr><td colSpan={5}>Belum ada catatan pada bulan ini.</td></tr>}
           {baris.map((r: any) => (
             <tr key={r.id}>
-              <td>{tgl(r.tanggal_layanan)}</td><td>{r.murid?.nama}<br /><small>{r.murid?.rombel?.nama}</small></td>
+              <td>{tgl(r.tanggal_layanan)}</td><td><Avatar sebaris jenis="murid" id={r.murid?.master_murid_id} versi={r.murid?.foto_versi} nama={r.murid?.nama ?? ""} ukuran={28} />{r.murid?.nama}<br /><small>{r.murid?.rombel?.nama}</small></td>
               <td>{JENIS_LAYANAN[r.jenis_layanan]}{r.tiket_id ? <><br /><small>daring · <Link href={`/antrean/${r.tiket_id}`}>buka</Link></small></> : null}</td>
               <td>{r.durasi_menit ?? "-"}</td>
               <td>{r.identifikasi}{r.tindak_lanjut ? <><br /><small>Tindak lanjut: {r.tindak_lanjut}</small></> : null}</td>

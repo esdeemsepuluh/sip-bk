@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ambilSesi } from "@/lib/peran";
 import { bkServer } from "@/lib/supabase/server";
+import { Avatar } from "@/app/Avatar";
 import { KATEGORI_RUJUKAN } from "@/lib/layanan";
 import { ubahRujukan } from "./actions";
 
@@ -13,11 +14,12 @@ export default async function RujukanMasuk({ searchParams }: { searchParams: Pro
   const { tab = "buka", ok, e } = await searchParams;
   const sb = await bkServer();
   const buka = tab !== "selesai";
-  const { data } = await sb.from("rujukan").select("id,alasan,urgensi,kategori,status,tanggapan,dari_user,dibuat_pada,murid:murid_id(nama,rombel:rombel_id(nama))")
+  const { data } = await sb.from("rujukan").select("id,alasan,urgensi,kategori,status,tanggapan,dari_user,dibuat_pada,murid:murid_id(nama,master_murid_id,foto_versi,rombel:rombel_id(nama))")
     .in("status", buka ? ["terkirim", "diterima", "sedang_ditangani"] : ["selesai"]).order("id", { ascending: !buka ? false : true }).limit(100);
   const ids = [...new Set((data ?? []).map((r: any) => r.dari_user))];
-  const { data: gr } = ids.length ? await sb.from("guru").select("user_id,nama").in("user_id", ids) : { data: [] as any[] };
+  const { data: gr } = ids.length ? await sb.from("guru").select("user_id,nama,master_guru_id,foto_versi").in("user_id", ids) : { data: [] as any[] };
   const nama = new Map((gr ?? []).map((g: any) => [g.user_id, g.nama]));
+  const fg = new Map((gr ?? []).map((g: any) => [g.user_id, g]));
   const baris = [...(data ?? [])].sort((a: any, b: any) => (a.urgensi === "darurat" ? 0 : 1) - (b.urgensi === "darurat" ? 0 : 1));
   const tgl = (d: string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" });
 
@@ -34,7 +36,7 @@ export default async function RujukanMasuk({ searchParams }: { searchParams: Pro
       {baris.length === 0 && <p>Tidak ada rujukan.</p>}
       {baris.map((r: any) => (
         <article key={r.id} className="gelembung" style={{ maxWidth: 760, marginBottom: ".8rem", borderLeft: r.urgensi === "darurat" ? "4px solid var(--merah)" : undefined }}>
-          <div><strong>{r.murid?.nama}</strong> <small>({r.murid?.rombel?.nama}) · dari {nama.get(r.dari_user) ?? "guru"} · {tgl(r.dibuat_pada)}</small>{" "}
+          <div><Avatar sebaris jenis="murid" id={r.murid?.master_murid_id} versi={r.murid?.foto_versi} nama={r.murid?.nama ?? ""} ukuran={28} /><strong>{r.murid?.nama}</strong> <small>({r.murid?.rombel?.nama}) · dari <Avatar sebaris jenis="guru" id={fg.get(r.dari_user)?.master_guru_id} versi={fg.get(r.dari_user)?.foto_versi} nama={nama.get(r.dari_user) ?? "guru"} ukuran={20} />{nama.get(r.dari_user) ?? "guru"} · {tgl(r.dibuat_pada)}</small>{" "}
             {r.urgensi === "darurat" ? <span className="lencana merah">DARURAT</span> : r.urgensi === "segera" ? <span className="lencana kuning">Segera</span> : null}
             <span className="lencana">{STATUS[r.status]}</span></div>
           {r.kategori?.length > 0 && <div><small>{(r.kategori as string[]).map((k) => KATEGORI_RUJUKAN[k] ?? k).join(" · ")}</small></div>}

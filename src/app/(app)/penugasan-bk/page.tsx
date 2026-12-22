@@ -1,5 +1,6 @@
 import { halamanAdmin } from "@/lib/peran";
 import { bkAdmin } from "@/lib/supabase/admin";
+import { Avatar } from "@/app/Avatar";
 import { semua } from "@/lib/sync/master";
 import { simpanUtama, tambahPengganti, hapusPengganti } from "./actions";
 
@@ -16,7 +17,7 @@ export default async function PenugasanBk({ searchParams }: { searchParams: Prom
   const { data: pBk } = await admin.from("peran_pengguna").select("user_id").eq("school_id", S).eq("peran", "guru_bk").eq("aktif", true);
   const uids = (pBk ?? []).map((x: any) => x.user_id);
   const { data: guruBk } = uids.length
-    ? await admin.from("guru").select("id,nama").eq("school_id", S).in("user_id", uids).order("nama")
+    ? await admin.from("guru").select("id,nama,master_guru_id,foto_versi").eq("school_id", S).in("user_id", uids).order("nama")
     : { data: [] as any[] };
 
   const { data: rombel } = await admin.from("rombel").select("id,nama,tingkat").eq("school_id", S).eq("aktif", true).order("tingkat").order("nama").limit(1000);
@@ -51,7 +52,7 @@ export default async function PenugasanBk({ searchParams }: { searchParams: Prom
           <table className="tabel">
             <thead><tr><th>Guru BK</th><th>Rombel</th><th>Siswa aktif</th></tr></thead>
             <tbody>
-              {(guruBk ?? []).map((g: any) => <tr key={g.id}><td>{g.nama}</td><td>{beban.get(g.id)?.rombel ?? 0}</td><td>{beban.get(g.id)?.siswa ?? 0}</td></tr>)}
+              {(guruBk ?? []).map((g: any) => <tr key={g.id}><td><Avatar sebaris jenis="guru" id={g.master_guru_id} versi={g.foto_versi} nama={g.nama} ukuran={28} />{g.nama}</td><td>{beban.get(g.id)?.rombel ?? 0}</td><td>{beban.get(g.id)?.siswa ?? 0}</td></tr>)}
             </tbody>
           </table>
           {tanpa.length > 0 && <p style={{ color: "var(--merah)" }}>{tanpa.length} rombel belum punya guru BK.</p>}
