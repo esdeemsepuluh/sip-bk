@@ -39,8 +39,9 @@ export default async function Sinkron({ searchParams }: { searchParams: Promise<
   return (
     <>
       <h1>Sinkron data induk</h1>
-      <p>Mengambil siswa aktif, guru aktif, rombel, guru wali, dan wali kelas dari Data Induk. Hanya kolom yang dibutuhkan BK yang dibawa. Tidak ada yang berubah sebelum Anda menekan Terapkan.</p>
+      <p>Mengambil siswa aktif, guru aktif, rombel, guru wali, wali kelas, dan kop surat dari Data Induk. Hanya kolom yang dibutuhkan BK yang dibawa. Tidak ada yang berubah sebelum Anda menekan Terapkan.</p>
       {ok && <div className="info">Sinkron berhasil diterapkan.</div>}
+      {ok && (log?.ringkasan as any)?.kop && <div className="info">{(log!.ringkasan as any).kop}</div>}
 
       <form action={buatPratinjau}><button className="tombol tombol-auto" type="submit">Buat pratinjau sinkron</button></form>
 
