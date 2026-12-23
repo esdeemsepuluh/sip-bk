@@ -5,7 +5,7 @@ import { masterClient, masterAuthAdmin } from "@/lib/supabase/admin";
 const HURUF = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // tanpa karakter yang mudah tertukar
 export const HARI_BATAS_GANTI = 31;
 
-export const DOMAIN = () => process.env.SISWA_EMAIL_DOMAIN ?? "siswa.bk.example";
+export const DOMAIN = () => process.env.SISWA_EMAIL_DOMAIN ?? "siswa.smkn10";
 export const bersihNisn = (v: unknown) => String(v ?? "").replace(/\D/g, "");
 export const emailSiswa = (nisn: string) => `${bersihNisn(nisn)}@${DOMAIN()}`;
 
