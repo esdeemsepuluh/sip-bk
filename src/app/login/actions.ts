@@ -1,5 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { NAMA_INGAT } from "@/lib/ingat";
 import { bkAdmin, masterClient } from "@/lib/supabase/admin";
 import { bkServer } from "@/lib/supabase/server";
 import { bukaSesiBK } from "@/lib/sesi-bk";
@@ -23,8 +25,14 @@ async function cariUserLewatAuth(admin: any, email: string): Promise<string | un
   return undefined;
 }
 
+async function catatIngat(fd: FormData) {
+  const ingat = fd.get("ingat") === "1";
+  (await cookies()).set(NAMA_INGAT, ingat ? "1" : "0", { path: "/", sameSite: "lax", httpOnly: true, secure: process.env.NODE_ENV === "production", ...(ingat ? { maxAge: 400 * 86400 } : {}) });
+}
+
 // Guru: email + kata sandi DIPERIKSA ke Master Data, lalu dibuatkan sesi BK.
 export async function loginGuru(fd: FormData) {
+  await catatIngat(fd);
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const sandi = String(fd.get("sandi") ?? "");
   if (!email || !sandi) gagal("Isi email dan kata sandi.");
@@ -67,6 +75,7 @@ export async function loginGuru(fd: FormData) {
 // Siswa: NISN + kata sandi DIPERIKSA ke Data Induk (satu akun untuk SIP-BK, SIMGUWA, SIMEKS).
 // Sandi awal acak, wajib diganti saat masuk pertama.
 export async function loginSiswa(fd: FormData) {
+  await catatIngat(fd);
   const dari = String(fd.get("dari") ?? "");
   const nisn = bersihNisn(fd.get("nisn"));
   const sandi = String(fd.get("sandi") ?? "");
@@ -124,6 +133,6 @@ export async function loginSiswa(fd: FormData) {
 
 export async function keluar() {
   const sb = await bkServer();
-  await sb.auth.signOut();
+  await sb.auth.signOut({ scope: "local" });   // hanya perangkat ini
   redirect("/login");
 }
