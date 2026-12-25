@@ -2,7 +2,7 @@
 import { bkAdmin } from "@/lib/supabase/admin";
 import { wajibAdmin } from "@/lib/peran";
 import { bersihNisn, emailSiswa, sandiAcak, buatAkunPusat, setSandiPusat, idPusatDariEmail } from "@/lib/akun-pusat";
-import { semuaAkunSiswaBK, kedaluwarsa } from "@/lib/akun-bk";
+import { semuaAkunSiswaBK, kedaluwarsa, domainBeda } from "@/lib/akun-bk";
 
 const S = Number(process.env.SCHOOL_ID ?? 1);
 
@@ -255,4 +255,48 @@ export async function resetSandiSiswa(_prev: HasilReset | null, fd: FormData): P
   } catch (e: any) { return { pesan: "Gagal: " + (e?.message ?? "tidak diketahui") }; }
   await admin.from("audit_log").insert({ school_id: S, user_id: sesi.user.id, aksi: "reset sandi siswa", tabel: "murid", rekaman_id: String(m.id) });
   return { pesan: "Kata sandi diganti dengan sandi acak baru. Berlaku di SIP-BK, SIMGUWA, dan SIMEKS.", nama: m.nama, sandi, acak: true };
+}
+
+// 3) Seragamkan email akun BK siswa ke domain SISWA_EMAIL_DOMAIN (akun lama memakai domain bawaan lain).
+// Bila email tujuan sudah dipakai akun "nyasar" (tanpa murid dan tanpa peran), akun nyasar itu dihapus lebih dulu.
+export async function rapikanEmailSiswa(_prev: HasilBatch | null, _fd: FormData): Promise<HasilBatch> {
+  const sesi = await wajibAdmin();
+  const admin = bkAdmin();
+  const hasil: HasilBatch = { dibuat: 0, sudahAda: 0, gagal: [], sisa: 0, acak: [] };
+  try {
+    const calon = (await semuaAkunSiswaBK()).filter(domainBeda);
+    const mulai = Date.now();
+    let i = 0;
+    for (; i < calon.length && Date.now() - mulai < WAKTU_MAKS; i += SEKALIGUS) {
+      await Promise.all(calon.slice(i, i + SEKALIGUS).map(async (u) => {
+        const { data: m } = await admin.from("murid").select("nama,nisn").eq("school_id", S).eq("user_id", u.id).maybeSingle();
+        const nama = m?.nama ?? u.email ?? u.id;
+        const gagal = (alasan: string) => hasil.gagal.push({ nama, alasan });
+        const nisn = bersihNisn(m?.nisn);
+        if (!m || !nisn) return gagal("Tidak tertaut ke murid ber-NISN, dilewati");
+        const baru = emailSiswa(nisn).toLowerCase();
+        let { error } = await admin.auth.admin.updateUserById(u.id, { email: baru, email_confirm: true });
+        if (error && /already|registered|exists/i.test(error.message)) {
+          const { data: id } = await admin.rpc("id_user_by_email", { p_email: baru });
+          const nyasar = id as string | null;
+          if (!nyasar || nyasar === u.id) return gagal("Email tujuan dipakai akun lain yang tak ditemukan");
+          const [{ count: cm }, { count: cp }] = await Promise.all([
+            admin.from("murid").select("id", { count: "exact", head: true }).eq("user_id", nyasar),
+            admin.from("peran_pengguna").select("id", { count: "exact", head: true }).eq("user_id", nyasar),
+          ]);
+          if (cm || cp) return gagal("Email tujuan dipakai akun lain yang punya data/peran: cek manual");
+          const del = await admin.auth.admin.deleteUser(nyasar);
+          if (del.error) return gagal("Gagal menghapus akun nyasar: " + del.error.message);
+          ({ error } = await admin.auth.admin.updateUserById(u.id, { email: baru, email_confirm: true }));
+        }
+        if (error) return gagal(error.message);
+        hasil.dibuat++;
+      }));
+    }
+    hasil.sisa = Math.max(0, calon.length - i);
+    if (hasil.dibuat) await admin.from("audit_log").insert({ school_id: S, user_id: sesi.user.id, aksi: `seragamkan email ${hasil.dibuat} akun siswa BK`, tabel: "murid" });
+  } catch (e: any) {
+    hasil.galat = e?.message ?? "Terjadi kesalahan";
+  }
+  return hasil;
 }

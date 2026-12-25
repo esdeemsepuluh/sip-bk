@@ -8,7 +8,7 @@ export type HariHadir = { tanggal: string; status: "hadir" | "sakit" | "izin" | 
  * Mengembalikan null bila AJuN belum dikonfigurasi atau gagal dibaca -> pemanggil memakai cadangan.
  */
 export async function kehadiranDariAjun(masterMuridId: string | null | undefined, dari: string, sampai: string): Promise<HariHadir[] | null> {
-  const url = process.env.AJUN_SUPABASE_URL, kunci = process.env.AJUN_SUPABASE_SERVICE_KEY;
+  const url = process.env.AJUN_SUPABASE_URL ?? process.env.AJUN_URL, kunci = process.env.AJUN_SUPABASE_SERVICE_KEY;
   if (!url || !kunci || !masterMuridId) return null;
   try {
     const sb = createClient(url, kunci, { auth: { persistSession: false, autoRefreshToken: false } });

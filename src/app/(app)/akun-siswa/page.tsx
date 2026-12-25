@@ -3,7 +3,7 @@ import { bkAdmin } from "@/lib/supabase/admin";
 import { ringkasAkunBK } from "@/lib/akun-bk";
 import { HARI_BATAS_GANTI } from "@/lib/akun-pusat";
 import { PembuatAkun, ResetSandi, Pengeluar, LengkapiKurang, TerbitkanPerKelas } from "./PembuatAkun";
-import { pindahkanAkunLama, resetKedaluwarsa } from "./actions";
+import { pindahkanAkunLama, resetKedaluwarsa, rapikanEmailSiswa } from "./actions";
 
 export const maxDuration = 60;
 const S = Number(process.env.SCHOOL_ID ?? 1);
@@ -42,6 +42,7 @@ export default async function AkunSiswa() {
           <tr><td>Belum punya akun (NISN ada)</td><td>{sisa}</td></tr>
           <tr><td>Akun sudah dibuat, belum ganti sandi awal</td><td>{rk.belumGanti}</td></tr>
           <tr><td>…di antaranya lewat {HARI_BATAS_GANTI} hari</td><td>{rk.kedaluwarsa}</td></tr>
+          <tr><td>Akun BK dengan domain email berbeda dari pengaturan</td><td>{rk.emailBeda}</td></tr>
           <tr><td>Akun lama (sandi tanggal lahir), belum pernah masuk</td><td>{rk.legacyBelumMasuk}</td></tr>
           <tr><td>Akun lama yang sudah pernah masuk (dipindahkan otomatis saat masuk berikutnya)</td><td>{rk.legacyPernahMasuk}</td></tr>
         </tbody>
@@ -57,6 +58,14 @@ export default async function AkunSiswa() {
       <h2 style={{ marginTop: "2rem" }}>Buat akun</h2>
       <p>Berjalan bertahap. Bila belum selesai dalam satu kali proses, tekan tombol lagi sampai sisanya 0. Setelah itu unduh CSV per rombel dan bagikan lewat wali kelas. Jangan menutup halaman ini sebelum CSV diunduh.</p>
       <PembuatAkun sisaAwal={sisa} siap={siap} />
+
+      {rk.emailBeda > 0 && (
+        <>
+          <h2 style={{ marginTop: "2rem" }}>Seragamkan email akun</h2>
+          <p>{rk.emailBeda} akun BK memakai domain email yang berbeda dari pengaturan saat ini. Tombol ini mengubah email-nya (NISN tetap, kata sandi tidak berubah) dan menghapus akun kosong yang nyasar bila ada. Aman diulang sampai sisanya 0.</p>
+          <Pengeluar aksi={rapikanEmailSiswa} sisaAwal={rk.emailBeda} label="Seragamkan email" />
+        </>
+      )}
 
       {rk.legacyBelumMasuk > 0 && (
         <>

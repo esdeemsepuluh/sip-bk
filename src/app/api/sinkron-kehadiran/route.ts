@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sinkronRentang } from "@/app/(app)/kehadiran/sinkron";
+import { arsipOtomatis } from "@/lib/arsip-hadir";
 import { ajunSiap, tanggalWib } from "@/lib/ajun";
 
 export const maxDuration = 60;
@@ -13,5 +14,6 @@ export async function GET(req: Request) {
   const akhir = tanggalWib();
   const awal = new Date(Date.parse(akhir) - 3 * 86400000).toISOString().slice(0, 10);
   const h = await sinkronRentang(awal, akhir);
-  return NextResponse.json({ ok: !h.galat, ...h }, { status: h.galat ? 500 : 200 });
+  const galatArsip = await arsipOtomatis().then(() => null, (e) => String(e?.message ?? e));
+  return NextResponse.json({ ok: !h.galat && !galatArsip, galatArsip, ...h }, { status: h.galat ? 500 : 200 });
 }

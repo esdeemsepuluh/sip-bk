@@ -1,11 +1,9 @@
 "use server";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
-import { COOKIE_INGAT, nilaiIngat } from "@/lib/ingat";
 import { bkAdmin, masterClient } from "@/lib/supabase/admin";
 import { bkServer } from "@/lib/supabase/server";
 import { bukaSesiBK } from "@/lib/sesi-bk";
-import { bersihNisn, emailSiswa, periksaSandi, buatAkunPusat, setSandiPusat } from "@/lib/akun-pusat";
+import { bersihNisn, emailSiswa, DOMAIN, periksaSandi, buatAkunPusat, setSandiPusat } from "@/lib/akun-pusat";
 
 const SEKOLAH = Number(process.env.SCHOOL_ID ?? 1);
 // Kegagalan masuk siswa kembali ke halaman asal: /masuk-siswa bila dari sana, selain itu /login.
@@ -26,17 +24,12 @@ async function cariUserLewatAuth(admin: any, email: string): Promise<string | un
 }
 
 // Guru: email + kata sandi DIPERIKSA ke Master Data, lalu dibuatkan sesi BK.
-// Harus dipanggil sebelum sesi dibuat, agar umur cookie sesi mengikuti pilihan ini.
-async function catatIngat(fd: FormData) {
-  const c = nilaiIngat(fd.get("ingat") === "on");
-  (await cookies()).set(COOKIE_INGAT, c.value, c.options);
-}
-
 export async function loginGuru(fd: FormData) {
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const sandi = String(fd.get("sandi") ?? "");
   if (!email || !sandi) gagal("Isi email dan kata sandi.");
-  await catatIngat(fd);
+  // Email semu siswa (NISN@domain) bukan akun guru: arahkan ke Masuk siswa, jangan buat akun BK guru baru.
+  if (email.endsWith("@" + DOMAIN().toLowerCase())) gagal("Ini akun siswa. Gunakan menu Masuk sebagai siswa dengan NISN.", "siswa");
 
   const { data, error } = await masterClient().auth.signInWithPassword({ email, password: sandi });
   if (error || !data.user) gagal("Email atau kata sandi salah, atau email belum diverifikasi di Data Induk.");
@@ -78,17 +71,26 @@ export async function loginSiswa(fd: FormData) {
   const nisn = bersihNisn(fd.get("nisn"));
   const sandi = String(fd.get("sandi") ?? "");
   if (!nisn || !sandi) gagal("Isi NISN dan kata sandi.", "siswa", dari);
-  await catatIngat(fd);
   const email = emailSiswa(nisn);
   const admin = bkAdmin();
-  const { data: m } = await admin.from("murid").select("id,user_id,status").eq("school_id", SEKOLAH).eq("nisn", nisn).maybeSingle();
+  const { data: m } = await admin.from("murid").select("id,user_id,status,nama").eq("school_id", SEKOLAH).eq("nisn", nisn).maybeSingle();
 
   const akun = await periksaSandi(nisn, sandi);
   if (akun) {
     if (!m?.user_id || m.status !== "aktif") gagal("Akun belum aktif di SIP-BK. Hubungi admin BK.", "siswa", dari);
     // Tautkan akun BK ke Data Induk dan salin penanda wajib ganti sandi
     await admin.auth.admin.updateUserById(m!.user_id, { app_metadata: { master_user_id: akun.id, wajib_ganti_password: akun.wajibGanti } });
-    if (!(await bukaSesiBK(email))) gagal("Sesi belum bisa dibuat. Coba lagi.", "siswa", dari);
+    // Kata sandi sudah terverifikasi & siswa aktif: pastikan baris peran "siswa" ada dan aktif
+    // (tanpa ini, akun yang barisnya hilang/nonaktif jatuh ke halaman "menunggu persetujuan").
+    const { error: eP } = await admin.from("peran_pengguna").upsert(
+      { user_id: m!.user_id, school_id: SEKOLAH, peran: "siswa", nama: m!.nama, sumber: "sinkron", aktif: true },
+      { onConflict: "user_id,school_id,peran" });
+    if (eP) gagal("Peran siswa belum bisa dipulihkan (" + eP.message + "). Hubungi admin BK.", "siswa", dari);
+    // Buka sesi untuk akun BK yang tertaut ke murid ini, memakai email akun itu sendiri (bukan email turunan NISN),
+    // agar tidak terbentuk akun BK baru tanpa peran bila email keduanya berbeda.
+    const { data: ub } = await admin.auth.admin.getUserById(m!.user_id);
+    const emailBK = (ub?.user?.email ?? email).toLowerCase();
+    if (!(await bukaSesiBK(emailBK, m!.user_id))) gagal("Sesi belum bisa dibuat. Coba lagi atau hubungi admin BK.", "siswa", dari);
     redirect(akun.wajibGanti ? "/ganti-password" : "/");
   }
 
@@ -99,7 +101,7 @@ export async function loginSiswa(fd: FormData) {
     if (u && !u.app_metadata?.master_user_id) {
       if (!u.last_sign_in_at) gagal("Kata sandi awal perlu dikeluarkan ulang oleh admin BK.", "siswa", dari);
       const sb = await bkServer();
-      const { error } = await sb.auth.signInWithPassword({ email, password: sandi });
+      const { error } = await sb.auth.signInWithPassword({ email: (u.email ?? email).toLowerCase(), password: sandi });
       if (!error) {
         const wajib = !!u.app_metadata?.wajib_ganti_password;
         const { data: mm } = await admin.from("murid").select("master_murid_id").eq("id", m.id).maybeSingle();

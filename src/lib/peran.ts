@@ -14,12 +14,14 @@ export const NAMA_PERAN: Record<Peran, string> = {
 // tahap = tahap pengerjaan modul (1 = sudah ada)
 export const MENU: Record<Peran, MenuItem[]> = {
   siswa: [
+    { href: "/ketidakhadiran", label: "Ketidakhadiran saya", tahap: 1 },
     { href: "/konsultasi", label: "Konsultasi saya", tahap: 1 },
     { href: "/poin-saya", label: "Poin dan tata tertib", tahap: 1 },
     { href: "/asesmen", label: "Asesmen saya", tahap: 1 },
     { href: "/tata-tertib", label: "Daftar tata tertib", tahap: 1 },
   ],
   guru_bk: [
+    { href: "/ketidakhadiran", label: "Rekap ketidakhadiran", tahap: 1 },
     { href: "/antrean", label: "Antrean konsultasi", tahap: 1 },
     { href: "/pelanggaran", label: "Pelanggaran siswa", tahap: 1 },
     { href: "/sanksi", label: "Sanksi dan keberatan", tahap: 1 },
@@ -35,6 +37,7 @@ export const MENU: Record<Peran, MenuItem[]> = {
     { href: "/kontak-wa", label: "Kontak WhatsApp", tahap: 1 },
   ],
   guru_wali: [
+    { href: "/ketidakhadiran", label: "Rekap ketidakhadiran", tahap: 1 },
     { href: "/rekap-poin", label: "Rekap poin siswa asuh", tahap: 1 },
     { href: "/tata-tertib", label: "Daftar tata tertib", tahap: 1 },
     { href: "/rujukan-kirim", label: "Rujuk ke guru BK", tahap: 1 },
@@ -43,6 +46,7 @@ export const MENU: Record<Peran, MenuItem[]> = {
     { href: "/peringatan-dini", label: "Peringatan dini", tahap: 1 },
   ],
   wali_kelas: [
+    { href: "/ketidakhadiran", label: "Rekap ketidakhadiran", tahap: 1 },
     { href: "/pelanggaran", label: "Catat pelanggaran", tahap: 1 },
     { href: "/rekap-poin", label: "Rekap poin rombel", tahap: 1 },
     { href: "/surat", label: "Surat peringatan dan panggilan", tahap: 1 },
@@ -53,6 +57,7 @@ export const MENU: Record<Peran, MenuItem[]> = {
     { href: "/peringatan-dini", label: "Peringatan dini", tahap: 1 },
   ],
   kesiswaan: [
+    { href: "/ketidakhadiran", label: "Rekap ketidakhadiran", tahap: 1 },
     { href: "/tata-tertib", label: "Tata tertib", tahap: 1 },
     { href: "/rekap-poin", label: "Rekap poin", tahap: 1 },
     { href: "/pelanggaran", label: "Pelanggaran siswa", tahap: 1 },
@@ -64,10 +69,12 @@ export const MENU: Record<Peran, MenuItem[]> = {
     { href: "/laporan", label: "Laporan layanan BK", tahap: 1 },
   ],
   kepsek: [
+    { href: "/ketidakhadiran", label: "Rekap ketidakhadiran", tahap: 1 },
     { href: "/laporan", label: "Laporan layanan BK", tahap: 1 },
     { href: "/kontak-wa", label: "Kontak WhatsApp", tahap: 1 },
   ],
   admin: [
+    { href: "/ketidakhadiran", label: "Rekap ketidakhadiran", tahap: 1 },
     { href: "/sinkron", label: "Sinkron data induk", tahap: 1 },
     { href: "/foto-admin", label: "Foto pengguna", tahap: 1 },
     { href: "/akun-guru", label: "Persetujuan akun guru", tahap: 1 },

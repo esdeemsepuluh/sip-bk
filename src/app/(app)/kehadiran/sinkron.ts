@@ -24,7 +24,7 @@ export async function sinkronRentang(awal: string, akhir: string): Promise<Hasil
     const sid = ajunSekolah();
     const [mAj, mBk, rb, presensi, konf, klsPkl, mPkl] = await Promise.all([
       ajunSemua(`murid?select=*&school_id=eq.${sid}`, "id"),
-      semuaBk(admin, "murid", "id,nama,nisn,rombel_id,status,ajun_id"),
+      semuaBk(admin, "murid", "id,nama,nisn,rombel_id,status,ajun_id,master_murid_id"),
       admin.from("rombel").select("id,nama").eq("school_id", S).limit(1000),
       ajunSemua(`presensi?select=kelas_id,tanggal,records,jam_ke,created_at&school_id=eq.${sid}&tanggal=gte.${awal}&tanggal=lte.${akhir}`, "created_at"),
       ajunSemua(`rekap_konfirmasi?select=*&school_id=eq.${sid}&tanggal=gte.${awal}&tanggal=lte.${akhir}`, "id").catch(() => []),
@@ -43,9 +43,9 @@ export async function sinkronRentang(awal: string, akhir: string): Promise<Hasil
     const tanpaCocok: string[] = [];
     for (const a of mAj) {
       if (a.status === "nonaktif") continue;
-      let hit: any = null;
+      let hit: any = a.master_murid_id ? bkAktif.find((m: any) => m.master_murid_id === a.master_murid_id) ?? null : null;
       const nisn = bersihNisn(a.nisn ?? a.nis ?? "");
-      if (nisn) hit = perNisn.get(nisn) ?? null;
+      if (!hit && nisn) hit = perNisn.get(nisn) ?? null;
       if (!hit) {
         const k = perNama.get(normNama(a.nama)) ?? [];
         hit = k.length === 1 ? k[0] : k.find((m: any) => normNama(namaRombel.get(m.rombel_id) ?? "") === normNama(a.kelas ?? "")) ?? null;

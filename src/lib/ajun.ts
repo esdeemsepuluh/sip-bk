@@ -1,9 +1,9 @@
 // Membaca data presensi dari AJuN (Supabase milik AJuN) hanya-baca, dari sisi server.
 // Env: AJUN_URL, AJUN_ANON_KEY, AJUN_SCHOOL_ID, AJUN_JAM_KESIMPULAN (bawaan 09:59).
 const U = () => (process.env.AJUN_URL ?? "").replace(/\/$/, "");
-const K = () => process.env.AJUN_ANON_KEY ?? "";
-export const ajunSiap = () => !!(U() && K() && process.env.AJUN_SCHOOL_ID);
-export const ajunSekolah = () => encodeURIComponent(process.env.AJUN_SCHOOL_ID ?? "");
+const K = () => process.env.AJUN_ANON_KEY || process.env.AJUN_SUPABASE_SERVICE_KEY || "";
+export const ajunSiap = () => !!(U() && K());
+export const ajunSekolah = () => encodeURIComponent(process.env.AJUN_SCHOOL_ID || "1");
 
 async function rest(path: string, dari?: number) {
   const r = await fetch(`${U()}/rest/v1/${path}`, {
@@ -65,3 +65,10 @@ export function statusMurid(laporan: Laporan[], muridId: string, lewat: boolean,
 }
 
 export const normNama = (s: string) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+
+/** Tabel murid AJuN bisa hanya menyimpan nama kelas; cari ID kelasnya lewat tabel kelas. */
+export async function pencariKelas(sid: string) {
+  const kelas = await ajunSemua(`kelas?select=*&school_id=eq.${sid}`, "id");
+  const perNama = new Map(kelas.map((k: any) => [normNama(k.nama ?? k.name), String(k.id)]));
+  return (a: any): string | null => (a.kelas_id != null ? String(a.kelas_id) : perNama.get(normNama(a.kelas)) ?? null);
+}

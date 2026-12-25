@@ -12,7 +12,7 @@ const LABEL: Record<string, { t: string; w: string }> = {
 const WARNA_JAM: Record<string, string> = { H: "#1f7a4d", S: "#c79a00", I: "#c79a00", A: "#b3261e", TK: "#b3261e" };
 
 /** Status hari ini, diperbarui otomatis tiap 30 detik selama halaman terlihat. */
-function HariIniLive() {
+export function HariIniLive() {
   const [d, setD] = useState<HariIni | null>(null);
   useEffect(() => {
     let batal = false;

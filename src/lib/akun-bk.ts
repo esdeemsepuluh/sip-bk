@@ -1,5 +1,5 @@
 import { bkAdmin } from "@/lib/supabase/admin";
-import { HARI_BATAS_GANTI } from "@/lib/akun-pusat";
+import { HARI_BATAS_GANTI, DOMAIN } from "@/lib/akun-pusat";
 
 export type UserBK = { id: string; email?: string; created_at: string; last_sign_in_at?: string | null; app_metadata: Record<string, any> };
 
@@ -21,11 +21,14 @@ export const kedaluwarsa = (u: UserBK) => {
   return Date.now() - t > HARI_BATAS_GANTI * 86400000;
 };
 
-export type Ringkas = { legacyBelumMasuk: number; legacyPernahMasuk: number; belumGanti: number; kedaluwarsa: number };
+export const domainBeda = (u: UserBK) => !(u.email ?? "").toLowerCase().endsWith("@" + DOMAIN().toLowerCase());
+
+export type Ringkas = { legacyBelumMasuk: number; legacyPernahMasuk: number; belumGanti: number; kedaluwarsa: number; emailBeda: number };
 export async function ringkasAkunBK(): Promise<Ringkas> {
   const us = await semuaAkunSiswaBK();
-  const r: Ringkas = { legacyBelumMasuk: 0, legacyPernahMasuk: 0, belumGanti: 0, kedaluwarsa: 0 };
+  const r: Ringkas = { legacyBelumMasuk: 0, legacyPernahMasuk: 0, belumGanti: 0, kedaluwarsa: 0, emailBeda: 0 };
   for (const u of us) {
+    if (domainBeda(u)) r.emailBeda++;
     const pusat = !!u.app_metadata?.master_user_id;
     if (!pusat) { u.last_sign_in_at ? r.legacyPernahMasuk++ : r.legacyBelumMasuk++; continue; }
     if (u.app_metadata?.wajib_ganti_password) { r.belumGanti++; if (kedaluwarsa(u)) r.kedaluwarsa++; }

@@ -5,7 +5,6 @@ import { bkServer } from "@/lib/supabase/server";
 import { wajibAdmin } from "@/lib/peran";
 import { ambilMaster, semua } from "@/lib/sync/master";
 import { susunRencana } from "@/lib/sync/rencana";
-import { sinkronKop } from "@/lib/sync/kop";
 
 const S = Number(process.env.SCHOOL_ID ?? 1);
 const potong = <T,>(a: T[], n = 500) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
@@ -130,9 +129,6 @@ export async function terapkan(fd: FormData) {
   const sb = await bkServer();
   await sb.rpc("terapkan_peran_otomatis");
 
-  // 8. kop sekolah
-  const kop = await sinkronKop(sb, S);
-
-  await admin.from("sync_log").update({ status: "diterapkan", ringkasan: { ...hasil, kop: kop.pesan, siswa: muridAktif.length, guru: guruAktif.length } }).eq("id", logId);
+  await admin.from("sync_log").update({ status: "diterapkan", ringkasan: { ...hasil, siswa: muridAktif.length, guru: guruAktif.length } }).eq("id", logId);
   redirect("/sinkron?ok=1");
 }

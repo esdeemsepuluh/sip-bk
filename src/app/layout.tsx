@@ -1,4 +1,3 @@
-import { FotoZoom } from '@/components/foto-zoom'
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import "./globals.css";
@@ -23,7 +22,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" className={`${judul.variable} ${isi.variable}`}>
-      <body>{children}<FotoZoom /></body>
+      <body>{children}</body>
     </html>
   );
 }

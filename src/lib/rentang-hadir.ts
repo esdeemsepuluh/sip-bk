@@ -3,12 +3,11 @@ export type Rentang = "tahun" | "semester" | "bulan";
 export const DAFTAR_RENTANG: { nilai: Rentang; label: string }[] = [
   { nilai: "tahun", label: "Tahun ajaran ini" },
   { nilai: "semester", label: "Semester ini" },
-  { nilai: "bulan", label: "Sebulan terakhir" },
 ];
 
 import type { BarisSemester } from "./kalender-semester";
 
-export const rentangValid = (v: unknown): Rentang => (v === "tahun" || v === "semester" || v === "bulan" ? v : "bulan");
+export const rentangValid = (v: unknown): Rentang => (v === "tahun" || v === "semester" ? v : "semester");
 
 const p2 = (n: number) => String(n).padStart(2, "0");
 const fmt = (d: Date) => `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`;
