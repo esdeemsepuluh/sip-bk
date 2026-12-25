@@ -1,5 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { COOKIE_INGAT, nilaiIngat } from "@/lib/ingat";
 import { bkAdmin, masterClient } from "@/lib/supabase/admin";
 import { bkServer } from "@/lib/supabase/server";
 import { bukaSesiBK } from "@/lib/sesi-bk";
@@ -24,10 +26,17 @@ async function cariUserLewatAuth(admin: any, email: string): Promise<string | un
 }
 
 // Guru: email + kata sandi DIPERIKSA ke Master Data, lalu dibuatkan sesi BK.
+// Harus dipanggil sebelum sesi dibuat, agar umur cookie sesi mengikuti pilihan ini.
+async function catatIngat(fd: FormData) {
+  const c = nilaiIngat(fd.get("ingat") === "on");
+  (await cookies()).set(COOKIE_INGAT, c.value, c.options);
+}
+
 export async function loginGuru(fd: FormData) {
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const sandi = String(fd.get("sandi") ?? "");
   if (!email || !sandi) gagal("Isi email dan kata sandi.");
+  await catatIngat(fd);
 
   const { data, error } = await masterClient().auth.signInWithPassword({ email, password: sandi });
   if (error || !data.user) gagal("Email atau kata sandi salah, atau email belum diverifikasi di Data Induk.");
@@ -69,6 +78,7 @@ export async function loginSiswa(fd: FormData) {
   const nisn = bersihNisn(fd.get("nisn"));
   const sandi = String(fd.get("sandi") ?? "");
   if (!nisn || !sandi) gagal("Isi NISN dan kata sandi.", "siswa", dari);
+  await catatIngat(fd);
   const email = emailSiswa(nisn);
   const admin = bkAdmin();
   const { data: m } = await admin.from("murid").select("id,user_id,status").eq("school_id", SEKOLAH).eq("nisn", nisn).maybeSingle();

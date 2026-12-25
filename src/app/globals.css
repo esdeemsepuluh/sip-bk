@@ -252,3 +252,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--laut); width: 
 .panduan dt { font-weight: 700; }
 .panduan dd { margin: 0; color: var(--abu); line-height: 1.55; }
 .panduan ol { max-width: 70ch; line-height: 1.6; padding-left: 1.2rem; }
+
+/* Foto bisa diketuk untuk diperbesar */
+img[src^='/api/foto/']:not([data-zoom]):not([data-tanpa-zoom]) { cursor: zoom-in; }

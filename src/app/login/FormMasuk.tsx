@@ -37,6 +37,7 @@ export async function FormMasuk({ mode, sebagai, e }: { mode: ModeMasuk; sebagai
               <div className="bidang"><label htmlFor="sandi">Kata sandi</label>
                 <InputSandi id="sandi" name="sandi" autoComplete="current-password" />
                 <small>Masuk pertama kali dengan kata sandi awal dari wali kelas, lalu kamu akan diminta menggantinya. Akun yang sama dipakai di SIMGUWA dan SIMEKS.</small></div>
+              <label style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 12 }}><input type="checkbox" name="ingat" style={{ width: 18, height: 18, flex: "none" }} /> Ingat saya di perangkat ini (30 hari)</label>
               <TombolKirim memproses="Sedang masuk…">Masuk</TombolKirim>
             </form>
           ) : (
@@ -46,6 +47,7 @@ export async function FormMasuk({ mode, sebagai, e }: { mode: ModeMasuk; sebagai
               <div className="bidang"><label htmlFor="sandi">Kata sandi</label>
                 <InputSandi id="sandi" name="sandi" autoComplete="current-password" />
                 <small>Sama dengan akun di aplikasi Data Induk.</small></div>
+              <label style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 12 }}><input type="checkbox" name="ingat" style={{ width: 18, height: 18, flex: "none" }} /> Ingat saya di perangkat ini (30 hari)</label>
               <TombolKirim memproses="Sedang masuk…">Masuk</TombolKirim>
             </form>
           )}

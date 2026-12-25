@@ -108,7 +108,7 @@ export function Kerangka({ menu, nama, fotoUrl, modeAktif, opsiMode, belumDibaca
             </div>
           )}
           <button type="button" className="akun-tombol" onClick={() => setAkun((v) => !v)} aria-expanded={akun} aria-label={`Akun ${nama}, peran ${labelMode}`}>
-            {fotoUrl ? <img className="avatar" src={fotoUrl} alt="" width={36} height={36} style={{ objectFit: "cover" }} /> : <span className="avatar" aria-hidden="true">{awal}</span>}
+            {fotoUrl ? <img data-tanpa-zoom className="avatar" src={fotoUrl} alt="" width={36} height={36} style={{ objectFit: "cover" }} /> : <span className="avatar" aria-hidden="true">{awal}</span>}
             <span className="akun-nama"><strong>{nama}</strong><small>{labelMode}</small></span>
             <svg className={`panah${akun ? " naik" : ""}`} width="18" height="18" viewBox="0 0 24 24" {...garisIkon} aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
           </button>
